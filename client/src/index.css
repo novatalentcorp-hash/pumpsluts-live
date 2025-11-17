@@ -3,11 +3,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ========================================
+   💊 PUMPSLUTS.COM - SOFT CYBER INSTALLATION 💊
+   Pill Branding • Pump Energy • Softer Aesthetics
+   Museum-Worthy Immersive Gaming Experience
+   ======================================== */
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -30,82 +36,56 @@
   --color-neon-pink: var(--neon-pink);
   --color-neon-cyan: var(--neon-cyan);
   --color-neon-purple: var(--neon-purple);
+  --color-neon-peach: var(--neon-peach);
 }
 
 :root {
-  /* Cyberpunk Neon Theme - Dark background with neon accents */
-  --radius: 0.75rem;
-  --background: oklch(0.15 0.02 250);
-  --foreground: oklch(0.95 0.01 180);
-  --card: oklch(0.18 0.02 250);
+  /* 💊 SOFT CYBER PALETTE - Keeping the Energy, Softer on Eyes 💊 */
+  --radius: 1.25rem;
+  
+  /* Base Colors - Dark but not harsh */
+  --background: oklch(0.18 0.02 250); /* Soft dark blue */
+  --foreground: oklch(0.95 0.01 180); /* Soft white */
+  
+  --card: oklch(0.22 0.02 250);
   --card-foreground: oklch(0.95 0.01 180);
-  --popover: oklch(0.16 0.02 250);
+  
+  --popover: oklch(0.20 0.02 250);
   --popover-foreground: oklch(0.95 0.01 180);
-  --primary: oklch(0.65 0.25 330);
+  
+  /* Primary - Softer Pink (PILL color) */
+  --primary: oklch(0.78 0.18 340); /* Softer pink, still vibrant */
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.70 0.20 180);
-  --secondary-foreground: oklch(0.15 0.02 250);
-  --muted: oklch(0.25 0.02 250);
+  
+  /* Secondary - Softer Cyan */
+  --secondary: oklch(0.75 0.15 180); /* Softer cyan */
+  --secondary-foreground: oklch(0.18 0.02 250);
+  
+  /* Muted - Soft purple */
+  --muted: oklch(0.28 0.02 250);
   --muted-foreground: oklch(0.70 0.10 180);
-  --accent: oklch(0.65 0.25 280);
+  
+  /* Accent - Soft Purple */
+  --accent: oklch(0.70 0.20 280); /* Softer purple */
   --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.60 0.25 25);
+  
+  --destructive: oklch(0.65 0.22 25);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.30 0.02 250);
-  --input: oklch(0.25 0.02 250);
-  --ring: oklch(0.65 0.25 330);
+  
+  --border: oklch(0.32 0.02 250);
+  --input: oklch(0.28 0.02 250);
+  --ring: oklch(0.78 0.18 340);
+  
+  /* Soft Neon Colors - Still vibrant but easier on eyes */
   --neon-pink: oklch(0.78 0.18 340);
-  --neon-cyan: oklch(0.70 0.20 180);
-  --neon-purple: oklch(0.65 0.25 280);
-}
-
-.theme-casino {
-  --background: oklch(0.10 0 0);
-  --foreground: oklch(0.95 0.10 45);
-  --card: oklch(0.13 0 0);
-  --card-foreground: oklch(0.95 0.10 45);
-  --popover: oklch(0.11 0 0);
-  --popover-foreground: oklch(0.95 0.10 45);
-  --primary: oklch(0.70 0.20 45);
-  --primary-foreground: oklch(0 0 0);
-  --secondary: oklch(0.20 0 0);
-  --secondary-foreground: oklch(0.95 0.10 45);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.70 0.05 45);
-  --accent: oklch(0.70 0.20 30);
-  --accent-foreground: oklch(0 0 0);
-  --destructive: oklch(0.60 0.25 25);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.30 0.05 45);
-  --input: oklch(0.20 0 0);
-  --ring: oklch(0.70 0.20 45);
-}
-
-.theme-minimal {
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.15 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.15 0 0);
-  --primary: oklch(0.55 0.20 280);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.95 0 0);
-  --secondary-foreground: oklch(0.15 0 0);
-  --muted: oklch(0.92 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --accent: oklch(0.60 0.22 330);
-  --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.60 0.25 25);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.90 0 0);
-  --input: oklch(0.95 0 0);
-  --ring: oklch(0.55 0.20 280);
+  --neon-cyan: oklch(0.75 0.15 180);
+  --neon-purple: oklch(0.70 0.20 280);
+  --neon-peach: oklch(0.80 0.15 40);
 }
 
 @layer base {
   @font-face {
-    font-family: 'Orbitron';
+    font-family: 'Quicksand';
     font-display: swap;
   }
 
@@ -115,13 +95,20 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Quicksand', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+    font-weight: 400;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Orbitron', sans-serif;
+    font-family: 'Quicksand', sans-serif;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
+  }
+
+  /* Smooth scrolling for narrative experience */
+  html {
+    scroll-behavior: smooth;
   }
 
   button:not(:disabled),
@@ -136,20 +123,28 @@
     @apply cursor-pointer;
   }
 
-  /* Custom scrollbar */
+  /* Custom scrollbar - soft cyber style */
   ::-webkit-scrollbar {
-    width: 12px;
+    width: 10px;
   }
 
   ::-webkit-scrollbar-track {
-    background: oklch(var(--background));
+    background: oklch(0.18 0.02 250);
   }
 
   ::-webkit-scrollbar-thumb {
     background: linear-gradient(180deg, 
-      oklch(var(--neon-pink)), 
-      oklch(var(--neon-cyan)));
-    border-radius: 6px;
+      oklch(0.78 0.18 340), 
+      oklch(0.70 0.20 280)
+    );
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+      oklch(0.82 0.20 340), 
+      oklch(0.74 0.22 280)
+    );
   }
 }
 
@@ -178,54 +173,98 @@
     .container {
       padding-left: 2rem;
       padding-right: 2rem;
-      max-width: 1280px;
+      max-width: 1400px;
     }
   }
 
-  /* Neon glow effects */
-  .neon-glow-pink {
-    box-shadow: 0 0 10px oklch(var(--neon-pink) / 0.5),
-                0 0 20px oklch(var(--neon-pink) / 0.3),
-                0 0 30px oklch(var(--neon-pink) / 0.1);
-    transition: all 0.3s ease;
+  /* ========================================
+     SOFT CYBER GRADIENT BACKGROUNDS
+     ======================================== */
+
+  .bg-gradient-cyberpunk {
+    background: linear-gradient(
+      135deg,
+      oklch(0.18 0.02 250) 0%,
+      oklch(0.20 0.03 280) 25%,
+      oklch(0.19 0.03 310) 50%,
+      oklch(0.20 0.02 340) 75%,
+      oklch(0.18 0.02 250) 100%
+    );
+    background-size: 400% 400%;
+    animation: gradientShift 20s ease infinite;
   }
-  
-  .neon-glow-pink:hover {
-    box-shadow: 0 0 15px oklch(var(--neon-pink) / 0.7),
-                0 0 30px oklch(var(--neon-pink) / 0.5),
-                0 0 50px oklch(var(--neon-pink) / 0.3);
-    transform: translateY(-2px);
+
+  .bg-gradient-neon {
+    background: linear-gradient(
+      to bottom right,
+      oklch(0.22 0.04 340),
+      oklch(0.20 0.04 280),
+      oklch(0.22 0.03 180)
+    );
+  }
+
+  .bg-gradient-pill {
+    background: linear-gradient(
+      90deg,
+      oklch(0.78 0.18 340),
+      oklch(0.75 0.15 180)
+    );
+  }
+
+  /* ========================================
+     SOFT GLOW EFFECTS - Still Vibrant
+     ======================================== */
+
+  .neon-glow-pink,
+  .soft-glow-pink {
+    box-shadow: 
+      0 0 20px oklch(0.78 0.18 340 / 0.4),
+      0 0 40px oklch(0.78 0.18 340 / 0.2),
+      0 0 60px oklch(0.78 0.18 340 / 0.1);
+    transition: all 0.4s ease;
+  }
+
+  .neon-glow-pink:hover,
+  .soft-glow-pink:hover {
+    box-shadow: 
+      0 0 30px oklch(0.78 0.18 340 / 0.5),
+      0 0 60px oklch(0.78 0.18 340 / 0.3),
+      0 0 90px oklch(0.78 0.18 340 / 0.2);
+    transform: translateY(-4px);
   }
 
   .neon-glow-cyan {
-    box-shadow: 0 0 10px oklch(var(--neon-cyan) / 0.5),
-                0 0 20px oklch(var(--neon-cyan) / 0.3),
-                0 0 30px oklch(var(--neon-cyan) / 0.1);
+    box-shadow: 
+      0 0 20px oklch(0.75 0.15 180 / 0.4),
+      0 0 40px oklch(0.75 0.15 180 / 0.2);
   }
 
-  .text-neon-pink {
-    color: oklch(var(--neon-pink));
-    text-shadow: 0 0 10px oklch(var(--neon-pink) / 0.5);
+  .neon-glow-purple {
+    box-shadow: 
+      0 0 20px oklch(0.70 0.20 280 / 0.4),
+      0 0 40px oklch(0.70 0.20 280 / 0.2);
   }
 
-  .text-neon-cyan {
-    color: oklch(var(--neon-cyan));
-    text-shadow: 0 0 10px oklch(var(--neon-cyan) / 0.5);
-  }
+  /* ========================================
+     GLASSMORPHISM - SOFT CYBER STYLE
+     ======================================== */
 
   .glass {
     background: oklch(1 0 0 / 0.05);
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(15px) saturate(150%);
     border: 1px solid oklch(1 0 0 / 0.1);
   }
 
-  .hover-lift {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  .glass-dreamy {
+    background: oklch(1 0 0 / 0.08);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid oklch(1 0 0 / 0.15);
+    border-radius: 1.5rem;
   }
 
-  .hover-lift:hover {
-    transform: translateY(-5px);
-  }
+  /* ========================================
+     TEXT GRADIENTS - SOFT NEON
+     ======================================== */
 
   .text-gradient {
     background: linear-gradient(135deg,
@@ -235,33 +274,180 @@
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
+
+  .text-gradient-pink {
+    background: linear-gradient(
+      135deg,
+      oklch(0.78 0.18 340),
+      oklch(0.70 0.20 280)
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-candy {
+    background: linear-gradient(
+      90deg,
+      oklch(0.78 0.18 340),
+      oklch(0.80 0.15 40),
+      oklch(0.75 0.15 180)
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-neon-pink {
+    color: oklch(var(--neon-pink));
+    text-shadow: 0 2px 20px oklch(var(--neon-pink) / 0.4);
+  }
+
+  .text-neon-cyan {
+    color: oklch(var(--neon-cyan));
+    text-shadow: 0 2px 20px oklch(var(--neon-cyan) / 0.4);
+  }
+
+  .text-neon-purple {
+    color: oklch(var(--neon-purple));
+    text-shadow: 0 2px 20px oklch(var(--neon-purple) / 0.4);
+  }
+
+  /* ========================================
+     HOVER EFFECTS - SMOOTH & BOUNCY
+     ======================================== */
+
+  .hover-bounce {
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+
+  .hover-bounce:hover {
+    transform: translateY(-8px) scale(1.02);
+  }
+
+  .hover-glow {
+    transition: all 0.4s ease;
+  }
+
+  .hover-glow:hover {
+    filter: brightness(1.15);
+    box-shadow: 
+      0 10px 40px oklch(0.78 0.18 340 / 0.3),
+      0 0 60px oklch(0.70 0.20 280 / 0.2);
+  }
+
+  .hover-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-5px);
+  }
 }
 
 @layer utilities {
-  @keyframes pulse-glow {
+  /* ========================================
+     FLOATING ANIMATIONS - ORGANIC MOTION
+     ======================================== */
+
+  @keyframes float-gentle {
     0%, 100% {
-      opacity: 1;
-      box-shadow: 0 0 10px oklch(var(--neon-pink) / 0.8);
+      transform: translateY(0px) rotate(0deg);
     }
     50% {
-      opacity: 0.5;
-      box-shadow: 0 0 20px oklch(var(--neon-pink) / 0.4);
+      transform: translateY(-20px) rotate(5deg);
     }
   }
 
-  .pulse-live {
-    animation: pulse-glow 2s ease-in-out infinite;
+  @keyframes float-slow {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-30px);
+    }
   }
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-20px); }
+  @keyframes pulse-soft {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.85;
+      transform: scale(1.05);
+    }
+  }
+
+  @keyframes gradientShift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  .float-gentle {
+    animation: float-gentle 6s ease-in-out infinite;
+  }
+
+  .float-slow {
+    animation: float-slow 8s ease-in-out infinite;
+  }
+
+  .pulse-soft {
+    animation: pulse-soft 4s ease-in-out infinite;
   }
 
   .animate-float {
-    animation: float 3s ease-in-out infinite;
+    animation: float-gentle 5s ease-in-out infinite;
   }
-  
+
+  /* ========================================
+     SHIMMER EFFECT - ENERGY WAVES
+     ======================================== */
+
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
+
+  .shimmer,
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      oklch(0.78 0.18 340 / 0.3) 50%,
+      transparent 100%
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 3s infinite;
+  }
+
+  /* ========================================
+     SCENE TRANSITIONS - CINEMATIC
+     ======================================== */
+
+  .scene-fade-in {
+    animation: sceneFadeIn 1.5s ease-out;
+  }
+
+  @keyframes sceneFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   @keyframes slideInUp {
     from {
       opacity: 0;
@@ -292,26 +478,6 @@
     animation: scaleIn 0.5s ease-out forwards;
   }
   
-  @keyframes shimmer {
-    0% {
-      background-position: -1000px 0;
-    }
-    100% {
-      background-position: 1000px 0;
-    }
-  }
-  
-  .animate-shimmer {
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.1) 50%,
-      transparent 100%
-    );
-    background-size: 1000px 100%;
-    animation: shimmer 3s infinite;
-  }
-  
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -320,4 +486,48 @@
   .animate-fade-in {
     animation: fadeIn 0.8s ease-out forwards;
   }
+
+  @keyframes pulse-glow {
+    0%, 100% {
+      opacity: 1;
+      box-shadow: 0 0 15px oklch(var(--neon-pink) / 0.6);
+    }
+    50% {
+      opacity: 0.8;
+      box-shadow: 0 0 30px oklch(var(--neon-pink) / 0.4);
+    }
+  }
+
+  .pulse-live {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  /* ========================================
+     CUSTOM UTILITIES
+     ======================================== */
+
+  .text-shadow-soft {
+    text-shadow: 0 2px 20px oklch(0.78 0.18 340 / 0.4);
+  }
+
+  .backdrop-blur-dreamy {
+    backdrop-filter: blur(30px) saturate(150%);
+  }
+}
+
+/* ========================================
+   BUTTON OVERRIDES - SMOOTH & PLAYFUL
+   ======================================== */
+
+button {
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  border-radius: 1rem;
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+button:active {
+  transform: translateY(0px) scale(0.98);
 }

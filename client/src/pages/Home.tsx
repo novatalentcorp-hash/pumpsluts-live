@@ -100,7 +100,7 @@ export default function Home() {
             <Link href="/">
               <div className="flex items-center gap-3 cursor-pointer hover-lift">
                 <img src={APP_LOGO} alt="PumpSluts" className="w-12 h-12 neon-glow-pink rounded-lg" />
-                <h1 className="text-2xl font-bold text-gradient">PUMPSLUTS.com</h1>
+                <h1 className="text-2xl font-bold text-gradient">PUMPSLUTS.LIVE</h1>
               </div>
             </Link>
 
@@ -184,7 +184,7 @@ export default function Home() {
 
           
           <h1 className="text-5xl md:text-7xl font-black mb-4 leading-tight">
-            <ScrambleText text="PUMPSLUTS 💊" className="text-gradient" />
+            <ScrambleText text="PUMPSLUTS.LIVE 💊" className="text-gradient" />
           </h1>
           
           <p className="text-lg md:text-xl text-muted-foreground mb-6 max-w-2xl mx-auto">
@@ -423,8 +423,8 @@ export default function Home() {
       {/* Footer */}
       <footer className="py-12 px-4 border-t border-border/50">
         <div className="container mx-auto text-center text-sm text-muted-foreground">
-          <p className="text-lg font-bold text-gradient mb-2">PUMPSLUTS.com 💊</p>
-          <p>© 2025 PUMPSLUTS - All rights reserved</p>
+          <p className="text-lg font-bold text-gradient mb-2">PUMPSLUTS.LIVE 💊</p>
+          <p>© 2025 PUMPSLUTS.LIVE - All rights reserved</p>
           <p className="mt-2">Ethical. Women-owned. Liberal. 🔥</p>
           <p className="mt-2 text-xs">Gamified streaming • Loot boxes • Exclusive content</p>
         </div>

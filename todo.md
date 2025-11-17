@@ -278,3 +278,34 @@
 - [x] Add leaderboard link to navigation
 - [x] Create top 3 podium display
 - [x] Add animated table with staggered reveals
+
+
+## Soft Cyber Digital Art Installation
+- [ ] Create Soft Cyber color palette (keep pill branding, softer neons)
+- [ ] Keep PILL 💊 logo and pump energy throughout
+- [ ] Replace harsh neons with softer glows (still vibrant)
+- [ ] Add floating pill particles and energy waves
+- [ ] Restructure homepage into cinematic narrative acts
+- [ ] Rewrite copy to be inviting while keeping hype energy
+- [ ] Add WebGL layering and depth effects
+- [ ] Create morphing gradient backgrounds
+- [ ] Add parallax orchestration for spatial storytelling
+- [ ] Implement cinematic scene transitions
+- [ ] Add cursor-following energy trails
+- [ ] Create atmospheric interaction design
+- [ ] Implement emotional UX with choreographed motion
+- [ ] Make every pixel feel like artistic expression
+- [ ] Synthesize gaming culture with luxury aesthetics
+
+- [x] Create Soft Cyber color palette (keep pill branding, softer neons)
+- [x] Keep PILL 💊 logo and pump energy throughout
+- [x] Replace harsh neons with softer glows (still vibrant)
+- [x] Update font to Quicksand for softer aesthetic
+
+- [ ] Update all branding from PUMPSLUTS.com to PUMPSLUTS.LIVE
+- [ ] Update HTML title and meta tags
+- [ ] Update footer and all copy references
+
+- [x] Update all branding from PUMPSLUTS.com to PUMPSLUTS.LIVE
+- [x] Update HTML title and meta tags
+- [x] Update footer and all copy references
