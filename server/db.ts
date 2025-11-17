@@ -210,11 +210,13 @@ export async function getLeaderboard(limit: number = 100) {
   const { sql: rawSql } = await import("drizzle-orm");
   return await db.select({
     userId: schema.userXP.userId,
+    userName: schema.users.name,
     totalXP: schema.userXP.totalXP,
     level: schema.userXP.level,
     badges: schema.userXP.badges,
   })
   .from(schema.userXP)
+  .leftJoin(schema.users, eq(schema.userXP.userId, schema.users.id))
   .orderBy(sql`${schema.userXP.totalXP} DESC`)
   .limit(limit);
 }

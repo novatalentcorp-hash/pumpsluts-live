@@ -240,3 +240,41 @@
 - [x] Add noise texture overlays
 - [x] Add glitch text effects
 - [x] Implement live activity ticker
+
+
+## New Feature Requests
+- [ ] Add Stripe payment integration for credit purchases
+- [ ] Create credit purchase packages ($10, $25, $50, $100)
+- [ ] Integrate Solana wallet (Phantom) for crypto donations
+- [ ] Integrate Ethereum wallet (MetaMask) for crypto donations
+- [ ] Integrate Sui wallet for crypto donations
+- [ ] Integrate Bitcoin wallet (Taproot & SegWit) for crypto donations
+- [ ] Build animated leaderboard page with rankings
+- [ ] Add user badges (Bronze, Silver, Gold, Diamond)
+- [ ] Implement weekly leaderboard reset
+- [ ] Add more visual effects to homepage (WebGL, shaders, 3D)
+- [ ] Create floating 3D elements
+- [ ] Add gradient mesh animations
+- [ ] Implement mouse trail effects
+- [ ] Add scroll-based reveal masks
+- [ ] Create liquid distortion effects
+- [ ] Add holographic effects
+- [ ] Implement parallax depth layers
+- [ ] Add animated SVG illustrations
+
+- [x] Add Stripe payment integration for credit purchases
+- [x] Create credit purchase packages ($10, $25, $50, $100)
+- [x] Create Buy Credits modal UI
+- [x] Add Buy Credits button to navigation
+
+- [x] Integrate Solana wallet for crypto donations
+- [x] Integrate Ethereum wallet for crypto donations
+- [x] Integrate Sui wallet for crypto donations
+- [x] Integrate Bitcoin wallet (Taproot & SegWit) for crypto donations
+- [x] Add crypto donation UI to model profiles
+
+- [x] Build animated leaderboard page with rankings
+- [x] Add user badges (Bronze, Silver, Gold, Diamond)
+- [x] Add leaderboard link to navigation
+- [x] Create top 3 podium display
+- [x] Add animated table with staggered reveals

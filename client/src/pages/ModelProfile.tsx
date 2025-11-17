@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CryptoWalletDonation } from "@/components/CryptoWalletDonation";
 import { APP_LOGO, getLoginUrl } from "@/const";
 import { useTheme } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
@@ -306,29 +307,7 @@ export default function ModelProfile() {
       <section className="py-12 px-4 bg-gradient-neon">
         <div className="container mx-auto max-w-4xl">
           <Card className="glass p-8">
-            <div className="text-center mb-6">
-              <h2 className="text-3xl font-black mb-2">
-                💰 Support {model.name}
-              </h2>
-              <p className="text-muted-foreground">
-                Send donations directly to support your favorite model
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Button className="neon-glow-pink" size="lg">
-                <DollarSign className="w-5 h-5 mr-2" />
-                Donate with Stripe
-              </Button>
-              <Button variant="outline" size="lg">
-                <img src="/brand/coin_currency.png" className="w-5 h-5 mr-2" alt="Crypto" />
-                Donate Crypto
-              </Button>
-            </div>
-
-            <div className="mt-6 text-xs text-center text-muted-foreground">
-              <p>Wallet addresses available after donation</p>
-            </div>
+            <CryptoWalletDonation modelName={model.name} />
           </Card>
         </div>
       </section>

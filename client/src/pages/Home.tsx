@@ -17,6 +17,7 @@ import { LiveTicker } from "@/components/LiveTicker";
 import { GlitchText } from "@/components/GlitchText";
 import { NoiseTexture } from "@/components/NoiseTexture";
 import { RippleEffect } from "@/components/RippleEffect";
+import { BuyCreditsModal } from "@/components/BuyCreditsModal";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -38,6 +39,7 @@ export default function Home() {
     boxesOpened: 8934,
     distributed: 156789,
   });
+  const [showBuyCredits, setShowBuyCredits] = useState(false);
 
   // Animate stats on mount
   useEffect(() => {
@@ -90,6 +92,7 @@ export default function Home() {
       <ParticleBackground />
       <NoiseTexture />
       <RippleEffect />
+      <BuyCreditsModal open={showBuyCredits} onOpenChange={setShowBuyCredits} />
       {/* Navigation Header */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50">
         <div className="container mx-auto px-4 py-4">
@@ -135,7 +138,7 @@ export default function Home() {
 
               {isAuthenticated ? (
                 <div className="flex items-center gap-4">
-                  <div className="glass px-4 py-2 rounded-lg">
+                  <div className="glass px-4 py-2 rounded-lg cursor-pointer hover-lift" onClick={() => setShowBuyCredits(true)}>
                     <div className="text-xs text-muted-foreground">Credits</div>
                     <div className="text-lg font-bold text-neon-cyan">{credits?.balance || 0}</div>
                   </div>
@@ -143,8 +146,14 @@ export default function Home() {
                     <div className="text-xs text-muted-foreground">Level</div>
                     <div className="text-lg font-bold text-neon-pink">{xp?.level || 1}</div>
                   </div>
-                  <Link href="/profile">
-                    <Button variant="outline" size="sm">Profile</Button>
+                  <Button onClick={() => setShowBuyCredits(true)} variant="default" size="sm" className="neon-glow-pink">
+                    💎 Buy Credits
+                  </Button>
+                  <Link href="/leaderboard">
+                    <Button variant="outline" size="sm">
+                      <Trophy className="w-4 h-4 mr-1" />
+                      Leaderboard
+                    </Button>
                   </Link>
                 </div>
               ) : (
