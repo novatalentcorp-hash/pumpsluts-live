@@ -217,6 +217,34 @@ export const appRouter = router({
         return { success: true };
       }),
   }),
+
+  // Referral router
+  referrals: router({
+    getMyCode: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      let code = await db.getReferralCode(ctx.user.id);
+      if (!code) {
+        const newCode = await db.generateReferralCode(ctx.user.id);
+        code = await db.getReferralCode(ctx.user.id);
+      }
+      return code;
+    }),
+    trackReferral: publicProcedure
+      .input(z.object({ referralCode: z.string(), userId: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await import("./db");
+        const success = await db.trackReferral(input.referralCode, input.userId);
+        return { success };
+      }),
+    getMyReferrals: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      return await db.getUserReferrals(ctx.user.id);
+    }),
+    getTopReferrers: publicProcedure.query(async () => {
+      const db = await import("./db");
+      return await db.getTopReferrers(10);
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

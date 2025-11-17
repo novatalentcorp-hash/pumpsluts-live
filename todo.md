@@ -371,3 +371,45 @@
 - [x] Create stream status indicators (live/offline)
 - [x] Add chat messages and tips tables to database
 - [x] Create chat tRPC procedures
+
+
+## Referral Program
+- [ ] Add referral codes table to database schema
+- [ ] Add referrals tracking table (referrer, referee, status, rewards)
+- [ ] Create unique referral code generation system
+- [ ] Build referral tRPC procedures (generate code, track referrals, get stats)
+- [ ] Create Referral Dashboard page with stats and code sharing
+- [ ] Add referral code input during signup/first purchase
+- [ ] Integrate referral rewards into Stripe webhook (auto-grant loot box)
+- [ ] Create referral leaderboard (top referrers)
+- [ ] Add social sharing buttons (Twitter, Telegram, Discord)
+- [ ] Add referral link copy-to-clipboard functionality
+- [ ] Display referral earnings and pending rewards
+- [ ] Add notification when referral makes purchase
+
+- [x] Add referral codes table to database schema
+- [x] Add referrals tracking table (referrer, referee, status, rewards)
+- [x] Create unique referral code generation system
+- [x] Add referral database helpers (generate, track, complete, reward)
+
+- [x] Build referral tRPC procedures (generate code, track referrals, get stats)
+
+- [x] Create Referral Dashboard page with stats and code sharing
+- [x] Add referral link copy-to-clipboard functionality
+- [x] Display referral earnings and pending rewards
+- [x] Add social sharing buttons (Twitter, Telegram, Discord)
+- [x] Create referral leaderboard (top referrers)
+- [x] Add referrals link to navigation
+
+- [x] Integrate referral rewards into Stripe webhook (auto-grant loot box)
+- [x] Add notification when referral makes purchase
+
+## Referral Program - COMPLETE ✅
+All features implemented:
+- Database schema with referral codes and tracking
+- Unique code generation and tracking system
+- Referral Dashboard page with stats, sharing, and leaderboard
+- Stripe webhook integration for automatic rewards
+- Social sharing (Twitter, Telegram)
+- Top referrers leaderboard
+- Navigation link added

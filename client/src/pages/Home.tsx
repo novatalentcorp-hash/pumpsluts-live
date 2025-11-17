@@ -163,6 +163,12 @@ export default function Home() {
                       Leaderboard
                     </Button>
                   </Link>
+                  <Link href="/referrals">
+                    <Button variant="outline" size="sm">
+                      <Gift className="w-4 h-4 mr-1" />
+                      Referrals
+                    </Button>
+                  </Link>
                 </div>
               ) : (
                 <Button onClick={() => window.location.href = getLoginUrl()} className="neon-glow-pink">

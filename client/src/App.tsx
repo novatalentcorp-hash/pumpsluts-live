@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import ModelProfile from "./pages/ModelProfile";
 import LootBox from "./pages/LootBox";
 import Leaderboard from "./pages/Leaderboard";
+import Referrals from "./pages/Referrals";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/model/:slug" component={ModelProfile} />
       <Route path="/lootbox" component={LootBox} />
       <Route path="/leaderboard" component={Leaderboard} />
+      <Route path="/referrals" component={Referrals} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

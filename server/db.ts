@@ -474,3 +474,173 @@ export async function incrementStreamViewers(streamId: number) {
     .set({ viewerCount: sql`${schema.liveStreams.viewerCount} + 1` })
     .where(eq(schema.liveStreams.id, streamId));
 }
+
+
+// ========== REFERRALS ==========
+
+export async function generateReferralCode(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  // Check if user already has a code
+  const existing = await db.select().from(schema.referralCodes)
+    .where(eq(schema.referralCodes.userId, userId))
+    .limit(1);
+  
+  if (existing.length > 0) return existing[0].code;
+  
+  // Generate unique code (6 characters)
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  
+  await db.insert(schema.referralCodes).values({
+    userId,
+    code,
+  });
+  
+  return code;
+}
+
+export async function getReferralCode(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(schema.referralCodes)
+    .where(eq(schema.referralCodes.userId, userId))
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function trackReferral(referralCode: string, refereeId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  
+  // Find referrer by code
+  const codeRecord = await db.select().from(schema.referralCodes)
+    .where(eq(schema.referralCodes.code, referralCode))
+    .limit(1);
+  
+  if (codeRecord.length === 0) return false;
+  
+  const referrerId = codeRecord[0].userId;
+  
+  // Don't allow self-referral
+  if (referrerId === refereeId) return false;
+  
+  // Check if referee already has a referrer
+  const existingReferral = await db.select().from(schema.referrals)
+    .where(eq(schema.referrals.refereeId, refereeId))
+    .limit(1);
+  
+  if (existingReferral.length > 0) return false;
+  
+  // Create referral record
+  await db.insert(schema.referrals).values({
+    referrerId,
+    refereeId,
+    referralCode,
+    status: "pending",
+  });
+  
+  return true;
+}
+
+export async function completeReferral(refereeId: number, purchaseAmount: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  
+  // Find pending referral
+  const referral = await db.select().from(schema.referrals)
+    .where(sql`${schema.referrals.refereeId} = ${refereeId} AND ${schema.referrals.status} = 'pending'`)
+    .limit(1);
+  
+  if (referral.length === 0) return undefined;
+  
+  const ref = referral[0];
+  
+  // Update referral status
+  await db.update(schema.referrals)
+    .set({
+      status: "completed",
+      purchaseAmount,
+      completedAt: new Date(),
+    })
+    .where(eq(schema.referrals.id, ref.id));
+  
+  return ref.referrerId;
+}
+
+export async function grantReferralReward(referrerId: number, referralId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  
+  // Create a free Basic loot box for the referrer
+  await db.insert(schema.lootBoxes).values({
+    userId: referrerId,
+    boxType: "basic" as any,
+    cost: 0, // Free reward
+  });
+  
+  // Update referral record
+  await db.update(schema.referrals)
+    .set({
+      status: "rewarded",
+      rewardGranted: 1,
+      rewardedAt: new Date(),
+    })
+    .where(eq(schema.referrals.id, referralId));
+  
+  // Update referral code stats
+  const { sql: rawSql } = await import("drizzle-orm");
+  await db.update(schema.referralCodes)
+    .set({
+      totalReferrals: sql`${schema.referralCodes.totalReferrals} + 1`,
+      totalRewards: sql`${schema.referralCodes.totalRewards} + 1`,
+    })
+    .where(eq(schema.referralCodes.userId, referrerId));
+  
+  // Add XP for successful referral
+  await addXP(referrerId, 50);
+  
+  return true;
+}
+
+export async function getUserReferrals(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return await db.select({
+    id: schema.referrals.id,
+    refereeId: schema.referrals.refereeId,
+    refereeName: schema.users.name,
+    status: schema.referrals.status,
+    purchaseAmount: schema.referrals.purchaseAmount,
+    createdAt: schema.referrals.createdAt,
+    completedAt: schema.referrals.completedAt,
+  })
+  .from(schema.referrals)
+  .leftJoin(schema.users, eq(schema.referrals.refereeId, schema.users.id))
+  .where(eq(schema.referrals.referrerId, userId))
+  .orderBy(sql`${schema.referrals.createdAt} DESC`);
+}
+
+export async function getTopReferrers(limit: number = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return await db.select({
+    userId: schema.referralCodes.userId,
+    userName: schema.users.name,
+    totalReferrals: schema.referralCodes.totalReferrals,
+    totalRewards: schema.referralCodes.totalRewards,
+  })
+  .from(schema.referralCodes)
+  .leftJoin(schema.users, eq(schema.referralCodes.userId, schema.users.id))
+  .where(sql`${schema.referralCodes.totalReferrals} > 0`)
+  .orderBy(sql`${schema.referralCodes.totalReferrals} DESC`)
+  .limit(limit);
+}

@@ -200,3 +200,33 @@ export const tips = mysqlTable("tips", {
 
 export type Tip = typeof tips.$inferSelect;
 export type InsertTip = typeof tips.$inferInsert;
+
+// Referral codes table - stores unique referral codes for each user
+export const referralCodes = mysqlTable("referralCodes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  totalReferrals: int("totalReferrals").default(0).notNull(),
+  totalRewards: int("totalRewards").default(0).notNull(), // total loot boxes earned
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ReferralCode = typeof referralCodes.$inferSelect;
+export type InsertReferralCode = typeof referralCodes.$inferInsert;
+
+// Referrals table - tracks individual referral relationships
+export const referrals = mysqlTable("referrals", {
+  id: int("id").autoincrement().primaryKey(),
+  referrerId: int("referrerId").notNull(), // user who referred
+  refereeId: int("refereeId").notNull(), // user who was referred
+  referralCode: varchar("referralCode", { length: 20 }).notNull(),
+  status: mysqlEnum("status", ["pending", "completed", "rewarded"]).default("pending").notNull(),
+  purchaseAmount: int("purchaseAmount").default(0), // amount of first purchase in credits
+  rewardGranted: int("rewardGranted").default(0).notNull(), // 1 if loot box was granted
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"), // when referee made first purchase
+  rewardedAt: timestamp("rewardedAt"), // when referrer got loot box
+});
+
+export type Referral = typeof referrals.$inferSelect;
+export type InsertReferral = typeof referrals.$inferInsert;

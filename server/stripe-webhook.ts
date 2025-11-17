@@ -134,6 +134,34 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     });
 
     console.log('[Webhook] Successfully added', credits, 'credits to user', userId);
+
+    // Check for referral and grant reward
+    const { completeReferral, grantReferralReward } = await import('./db');
+    const referrerId = await completeReferral(parseInt(userId, 10), credits);
+    
+    if (referrerId) {
+      console.log('[Webhook] Found referral! Granting reward to referrer:', referrerId);
+      
+      // Find the referral record
+      const { referrals } = await import('../drizzle/schema');
+      const { eq, and, sql } = await import('drizzle-orm');
+      
+      const referralRecord = await db
+        .select()
+        .from(referrals)
+        .where(
+          and(
+            eq(referrals.refereeId, parseInt(userId, 10)),
+            sql`${referrals.status} = 'completed'`
+          )
+        )
+        .limit(1);
+      
+      if (referralRecord.length > 0) {
+        await grantReferralReward(referrerId, referralRecord[0].id);
+        console.log('[Webhook] Referral reward granted successfully!');
+      }
+    }
   } catch (error) {
     console.error('[Webhook] Error updating credits:', error);
     throw error;
