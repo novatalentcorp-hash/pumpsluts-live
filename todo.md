@@ -155,3 +155,13 @@
 - [x] Design Theme 3: Minimal Modern
 - [x] Implement theme switcher component
 - [x] Create theme persistence in user preferences
+
+## New Tasks
+- [x] Update model profiles with real Instagram photos
+- [ ] Create image gallery for each model
+- [x] Update homepage model cards with real photos
+
+- [x] Update branding from pumpsluts.fun to PUMPSLUTS.com
+- [x] Strengthen pill logo motif throughout site
+- [x] Enhance gambling/casino aesthetics
+- [x] Add more neon effects and animations

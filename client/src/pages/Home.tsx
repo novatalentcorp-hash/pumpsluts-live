@@ -46,7 +46,7 @@ export default function Home() {
             <Link href="/">
               <div className="flex items-center gap-3 cursor-pointer hover-lift">
                 <img src={APP_LOGO} alt="PumpSluts" className="w-12 h-12 neon-glow-pink rounded-lg" />
-                <h1 className="text-2xl font-bold text-gradient">PumpSluts.fun</h1>
+                <h1 className="text-2xl font-bold text-gradient">PUMPSLUTS.com</h1>
               </div>
             </Link>
 
@@ -119,12 +119,14 @@ export default function Home() {
           </div>
           
           <h1 className="text-6xl md:text-8xl font-black mb-6 text-gradient leading-tight">
-            PUMP IT UP
+            PUMPSLUTS 💊
           </h1>
           
           <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            The ultimate gamified streaming platform. Open loot boxes, unlock exclusive content, 
-            and climb the leaderboard. <span className="text-neon-pink font-bold">Your dopamine awaits.</span>
+            The ultimate gamified streaming platform where you <span className="text-neon-pink font-bold">PUMP</span> credits, 
+            <span className="text-neon-cyan font-bold">UNLOCK</span> exclusive content, and 
+            <span className="text-neon-purple font-bold">DOMINATE</span> the leaderboard. 
+            <span className="text-neon-pink font-bold">Your dopamine fix is here. 💊</span>
           </p>
 
           <div className="flex flex-wrap gap-4 justify-center mb-12">
@@ -303,8 +305,10 @@ export default function Home() {
       {/* Footer */}
       <footer className="py-12 px-4 border-t border-border/50">
         <div className="container mx-auto text-center text-sm text-muted-foreground">
-          <p>© 2025 PumpSluts.fun - All rights reserved</p>
-          <p className="mt-2">Ethical. Women-owned. Liberal.</p>
+          <p className="text-lg font-bold text-gradient mb-2">PUMPSLUTS.com 💊</p>
+          <p>© 2025 PUMPSLUTS - All rights reserved</p>
+          <p className="mt-2">Ethical. Women-owned. Liberal. 🔥</p>
+          <p className="mt-2 text-xs">Gamified streaming • Loot boxes • Exclusive content</p>
         </div>
       </footer>
     </div>
