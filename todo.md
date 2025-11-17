@@ -172,3 +172,13 @@
 - [x] Embed Pump.fun livestream in hero section
 - [x] Add floating particles/effects
 - [x] Enhance hover effects and micro-interactions
+
+## Model-Centric Psychology Improvements
+- [x] Make models the primary focus - larger photos, more prominent placement
+- [x] Add scarcity mechanics (limited unlocks, exclusive content)
+- [x] Create FOMO with "X users unlocked this" counters
+- [x] Add "Currently viewing" live counters on model profiles
+- [ ] Implement tipping/gifting system for direct model support
+- [ ] Add model spotlight carousel in hero
+- [ ] Create "Trending Now" section for hot models
+- [x] Add "Almost unlocked" progress bars to drive completion

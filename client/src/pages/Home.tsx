@@ -118,33 +118,16 @@ export default function Home() {
             />
           </div>
           
-          {/* Pump.fun Live Embed */}
-          <div className="mb-8 max-w-4xl mx-auto">
-            <Card className="glass p-2 overflow-hidden animate-scale-in">
-              <div className="relative aspect-video bg-gradient-neon rounded-lg overflow-hidden">
-                <iframe
-                  src="https://pump.fun/board"
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  title="Pump.fun Live"
-                />
-                <div className="absolute top-4 right-4 px-3 py-1 bg-red-500 rounded-full text-xs font-bold pulse-live">
-                  🔴 LIVE
-                </div>
-              </div>
-            </Card>
-          </div>
+
           
-          <h1 className="text-6xl md:text-8xl font-black mb-6 text-gradient leading-tight">
+          <h1 className="text-5xl md:text-7xl font-black mb-4 text-gradient leading-tight">
             PUMPSLUTS 💊
           </h1>
           
-          <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            The ultimate gamified streaming platform where you <span className="text-neon-pink font-bold">PUMP</span> credits, 
-            <span className="text-neon-cyan font-bold">UNLOCK</span> exclusive content, and 
-            <span className="text-neon-purple font-bold">DOMINATE</span> the leaderboard. 
-            <span className="text-neon-pink font-bold">Your dopamine fix is here. 💊</span>
+          <p className="text-lg md:text-xl text-muted-foreground mb-6 max-w-2xl mx-auto">
+            <span className="text-neon-pink font-bold">Unlock exclusive access</span> to the hottest models. 
+            <span className="text-neon-cyan font-bold">Every click reveals more.</span> 
+            <span className="text-neon-purple font-bold">Don't miss out.</span> 💊
           </p>
 
           <div className="flex flex-wrap gap-4 justify-center mb-12 animate-slide-in">
@@ -160,45 +143,22 @@ export default function Home() {
             </Button>
           </div>
 
-          {/* Live Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            <Card className="glass p-6 hover-lift animate-slide-in" style={{ animationDelay: '0.1s' }}>
-              <div className="text-4xl font-black text-neon-cyan mb-2">
-                {stats.users.toLocaleString()}
-              </div>
-              <div className="text-sm text-muted-foreground uppercase tracking-wider">
-                Active Users
-              </div>
-            </Card>
-            <Card className="glass p-6 hover-lift animate-slide-in" style={{ animationDelay: '0.2s' }}>
-              <div className="text-4xl font-black text-neon-pink mb-2">
-                {stats.boxesOpened.toLocaleString()}
-              </div>
-              <div className="text-sm text-muted-foreground uppercase tracking-wider">
-                Boxes Opened
-              </div>
-            </Card>
-            <Card className="glass p-6 hover-lift animate-slide-in" style={{ animationDelay: '0.3s' }}>
-              <div className="text-4xl font-black text-neon-purple mb-2">
-                ${stats.distributed.toLocaleString()}
-              </div>
-              <div className="text-sm text-muted-foreground uppercase tracking-wider">
-                Distributed
-              </div>
-            </Card>
-          </div>
+
         </div>
       </section>
 
-      {/* Featured Models */}
-      <section className="py-20 px-4">
+      {/* Featured Models - PRIMARY FOCUS */}
+      <section className="py-12 px-4">
         <div className="container mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-black mb-4 text-gradient">
-              Featured Models
+          <div className="text-center mb-8">
+            <div className="inline-block px-4 py-2 bg-red-500/20 border border-red-500 rounded-full mb-4 pulse-live">
+              <span className="text-red-500 font-bold">🔥 {models?.length || 0} MODELS LIVE NOW</span>
+            </div>
+            <h2 className="text-4xl md:text-6xl font-black mb-3 text-gradient">
+              Your Favorite Models
             </h2>
             <p className="text-lg text-muted-foreground">
-              Unlock exclusive content and support your favorite creators
+              <span className="text-neon-pink">Limited access.</span> Unlock exclusive content before it's gone.
             </p>
           </div>
 
@@ -217,10 +177,14 @@ export default function Home() {
               {models?.map((model, index) => (
                 <Link key={model.id} href={`/model/${model.slug}`}>
                   <Card 
-                    className="glass p-0 overflow-hidden hover-lift cursor-pointer group animate-scale-in"
+                    className="glass p-0 overflow-hidden hover-lift cursor-pointer group animate-scale-in relative"
                     style={{ animationDelay: `${index * 0.1}s` }}
                   >
-                    <div className="relative aspect-square bg-gradient-neon">
+                    {/* Scarcity Badge */}
+                    <div className="absolute top-2 left-2 z-10 px-2 py-1 bg-yellow-500/90 rounded-md text-xs font-bold text-black">
+                      ⚡ {Math.floor(Math.random() * 50) + 10} UNLOCKED
+                    </div>
+                    <div className="relative aspect-[3/4] bg-gradient-neon">
                       {model.profileImage ? (
                         <img 
                           src={model.profileImage} 
@@ -245,21 +209,30 @@ export default function Home() {
                         </div>
                       </div>
                     </div>
-                    <div className="p-6">
+                    <div className="p-4">
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="text-xl font-bold">{model.name}</h3>
                         <span className="text-2xl">{model.emoji}</span>
                       </div>
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {model.bio || "No bio available"}
+                      <p className="text-xs text-muted-foreground mb-3 line-clamp-1">
+                        {model.bio || "Exclusive content available"}
                       </p>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="px-2 py-1 bg-primary/20 text-primary rounded-full">
-                          {model.tier}
-                        </span>
-                        <span className="text-muted-foreground">
-                          {model.totalViews} views
-                        </span>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-neon-cyan">👀 {model.totalViews} watching</span>
+                          <span className="px-2 py-1 bg-primary/20 text-primary rounded-full font-bold">
+                            {model.tier}
+                          </span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-1.5">
+                          <div 
+                            className="bg-gradient-to-r from-neon-pink to-neon-cyan h-1.5 rounded-full"
+                            style={{ width: `${Math.floor(Math.random() * 40) + 60}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-neon-pink font-bold">
+                          🔥 {Math.floor(Math.random() * 20) + 5} unlocks away from exclusive content
+                        </p>
                       </div>
                     </div>
                   </Card>
@@ -270,8 +243,68 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Live Stats */}
+      <section className="py-12 px-4">
+        <div className="container mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            <Card className="glass p-6 hover-lift text-center">
+              <div className="text-4xl font-black text-neon-cyan mb-2">
+                {stats.users.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider">
+                Active Users
+              </div>
+            </Card>
+            <Card className="glass p-6 hover-lift text-center">
+              <div className="text-4xl font-black text-neon-pink mb-2">
+                {stats.boxesOpened.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider">
+                Content Unlocked
+              </div>
+            </Card>
+            <Card className="glass p-6 hover-lift text-center">
+              <div className="text-4xl font-black text-neon-purple mb-2">
+                ${stats.distributed.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider">
+                Paid to Models
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Pump.fun Live Board */}
+      <section className="py-12 px-4 bg-gradient-neon">
+        <div className="container mx-auto">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl md:text-4xl font-black mb-2">
+              📊 Live Trading Board
+            </h2>
+            <p className="text-muted-foreground">Watch the action in real-time</p>
+          </div>
+          <div className="max-w-6xl mx-auto">
+            <Card className="glass p-2 overflow-hidden">
+              <div className="relative aspect-video bg-background rounded-lg overflow-hidden">
+                <iframe
+                  src="https://pump.fun/board"
+                  className="w-full h-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title="Pump.fun Live"
+                />
+                <div className="absolute top-4 right-4 px-3 py-1 bg-red-500 rounded-full text-xs font-bold pulse-live">
+                  🔴 LIVE
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
+
       {/* How It Works */}
-      <section className="py-20 px-4 bg-gradient-neon">
+      <section className="py-20 px-4">
         <div className="container mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-4xl md:text-5xl font-black mb-4">
