@@ -6,7 +6,21 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
 import { Sparkles, Zap, Trophy, Rocket, Palette } from "lucide-react";
 import { Link } from "wouter";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { CustomCursor } from "@/components/CustomCursor";
+import { ParticleBackground } from "@/components/ParticleBackground";
+import { ScrambleText } from "@/components/ScrambleText";
+import { MorphingBlob } from "@/components/MorphingBlob";
+import { TiltCard } from "@/components/TiltCard";
+import { InfiniteMarquee } from "@/components/InfiniteMarquee";
+import { LiveTicker } from "@/components/LiveTicker";
+import { GlitchText } from "@/components/GlitchText";
+import { NoiseTexture } from "@/components/NoiseTexture";
+import { RippleEffect } from "@/components/RippleEffect";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -37,8 +51,45 @@ export default function Home() {
     return () => clearInterval(interval);
   }, []);
 
+  // GSAP scroll animations
+  const heroRef = useRef<HTMLDivElement>(null);
+  const modelsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!heroRef.current || !modelsRef.current) return;
+
+    // Hero parallax
+    gsap.to(heroRef.current, {
+      scrollTrigger: {
+        trigger: heroRef.current,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true,
+      },
+      y: 200,
+      opacity: 0.5,
+    });
+
+    // Models stagger reveal
+    gsap.from(modelsRef.current.querySelectorAll('.model-card'), {
+      scrollTrigger: {
+        trigger: modelsRef.current,
+        start: 'top 80%',
+      },
+      y: 100,
+      opacity: 0,
+      stagger: 0.1,
+      duration: 0.8,
+      ease: 'power3.out',
+    });
+  }, [models]);
+
   return (
-    <div className="min-h-screen bg-gradient-cyberpunk">
+    <div className="min-h-screen bg-gradient-cyberpunk relative overflow-x-hidden">
+      <CustomCursor />
+      <ParticleBackground />
+      <NoiseTexture />
+      <RippleEffect />
       {/* Navigation Header */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50">
         <div className="container mx-auto px-4 py-4">
@@ -107,9 +158,12 @@ export default function Home() {
         </div>
       </nav>
 
+      <LiveTicker />
+
       {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4">
-        <div className="container mx-auto text-center">
+      <section ref={heroRef} className="pt-32 pb-20 px-4 relative">
+        <MorphingBlob />
+        <div className="container mx-auto text-center relative z-10">
           <div className="mb-8 animate-float">
             <img 
               src="/brand/pill_logo_neon.png" 
@@ -120,8 +174,8 @@ export default function Home() {
           
 
           
-          <h1 className="text-5xl md:text-7xl font-black mb-4 text-gradient leading-tight">
-            PUMPSLUTS 💊
+          <h1 className="text-5xl md:text-7xl font-black mb-4 leading-tight">
+            <ScrambleText text="PUMPSLUTS 💊" className="text-gradient" />
           </h1>
           
           <p className="text-lg md:text-xl text-muted-foreground mb-6 max-w-2xl mx-auto">
@@ -148,7 +202,7 @@ export default function Home() {
       </section>
 
       {/* Featured Models - PRIMARY FOCUS */}
-      <section className="py-12 px-4">
+      <section ref={modelsRef} className="py-12 px-4">
         <div className="container mx-auto">
           <div className="text-center mb-8">
             <div className="inline-block px-4 py-2 bg-red-500/20 border border-red-500 rounded-full mb-4 pulse-live">
@@ -176,10 +230,10 @@ export default function Home() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {models?.map((model, index) => (
                 <Link key={model.id} href={`/model/${model.slug}`}>
-                  <Card 
-                    className="glass p-0 overflow-hidden hover-lift cursor-pointer group animate-scale-in relative"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
+                  <TiltCard className="model-card">
+                    <Card 
+                      className="glass p-0 overflow-hidden hover-lift cursor-pointer group relative"
+                    >
                     {/* Scarcity Badge */}
                     <div className="absolute top-2 left-2 z-10 px-2 py-1 bg-yellow-500/90 rounded-md text-xs font-bold text-black">
                       ⚡ {Math.floor(Math.random() * 50) + 10} UNLOCKED
@@ -236,6 +290,7 @@ export default function Home() {
                       </div>
                     </div>
                   </Card>
+                  </TiltCard>
                 </Link>
               ))}
             </div>
