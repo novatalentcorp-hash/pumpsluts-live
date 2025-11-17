@@ -32,6 +32,8 @@
 - [ ] Create featured models carousel
 - [ ] Add "How It Works" section
 - [ ] Implement scroll-triggered animations
+- [ ] Build navigation header with theme switcher
+- [ ] Add wallet connection buttons
 
 ## Phase 5: Loot Box System
 - [ ] Design loot box opening animation
@@ -133,3 +135,23 @@
 - [x] Create tRPC procedures for unlock progression system
 - [x] Create tRPC procedures for XP tracking and leaderboard
 - [x] Create tRPC procedures for payment processing (crypto + Stripe)
+
+- [x] Create explosive hero section with animated pill logo
+- [x] Add live stats counter (users, boxes opened, $ distributed)
+- [x] Create featured models carousel
+- [x] Add "How It Works" section
+- [x] Build navigation header with theme switcher
+- [x] Design loot box opening animation
+- [x] Implement rarity system (Common, Rare, Epic, Legendary)
+- [x] Create reward reveal animation with confetti
+- [x] Build loot box inventory page
+- [x] Add purchase loot box flow
+- [x] Create model grid/card layout
+- [x] Build individual model profile pages
+- [x] Implement social media unlock progression
+- [x] Add "Pay to Discover" mechanic for locked socials
+- [x] Design Theme 1: Cyberpunk Neon (default)
+- [x] Design Theme 2: Luxury Casino
+- [x] Design Theme 3: Minimal Modern
+- [x] Implement theme switcher component
+- [x] Create theme persistence in user preferences

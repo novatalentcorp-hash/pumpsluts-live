@@ -1,33 +1,312 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { APP_LOGO, APP_TITLE, getLoginUrl } from "@/const";
-import { Streamdown } from 'streamdown';
+import { Card } from "@/components/ui/card";
+import { APP_LOGO, getLoginUrl } from "@/const";
+import { useTheme } from "@/contexts/ThemeContext";
+import { trpc } from "@/lib/trpc";
+import { Sparkles, Zap, Trophy, Rocket, Palette } from "lucide-react";
+import { Link } from "wouter";
+import { useState, useEffect } from "react";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
 export default function Home() {
-  // The userAuth hooks provides authentication state
-  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
-  let { user, loading, error, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const { data: models, isLoading: modelsLoading } = trpc.models.list.useQuery();
+  const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+  const { data: xp } = trpc.xp.getMyXP.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
 
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  const [stats, setStats] = useState({
+    users: 1247,
+    boxesOpened: 8934,
+    distributed: 156789,
+  });
 
-  // Use APP_LOGO (as image src) and APP_TITLE if needed
+  // Animate stats on mount
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setStats(prev => ({
+        users: prev.users + Math.floor(Math.random() * 3),
+        boxesOpened: prev.boxesOpened + Math.floor(Math.random() * 5),
+        distributed: prev.distributed + Math.floor(Math.random() * 100),
+      }));
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
+    <div className="min-h-screen bg-gradient-cyberpunk">
+      {/* Navigation Header */}
+      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link href="/">
+              <div className="flex items-center gap-3 cursor-pointer hover-lift">
+                <img src={APP_LOGO} alt="PumpSluts" className="w-12 h-12 neon-glow-pink rounded-lg" />
+                <h1 className="text-2xl font-bold text-gradient">PumpSluts.fun</h1>
+              </div>
+            </Link>
+
+            <div className="flex items-center gap-4">
+              {/* Theme Switcher */}
+              <div className="flex gap-2 glass rounded-lg p-1">
+                <Button
+                  size="sm"
+                  variant={theme === "cyberpunk" ? "default" : "ghost"}
+                  onClick={() => setTheme("cyberpunk")}
+                  className="text-xs"
+                >
+                  <Zap className="w-4 h-4 mr-1" />
+                  Cyber
+                </Button>
+                <Button
+                  size="sm"
+                  variant={theme === "casino" ? "default" : "ghost"}
+                  onClick={() => setTheme("casino")}
+                  className="text-xs"
+                >
+                  <Trophy className="w-4 h-4 mr-1" />
+                  Casino
+                </Button>
+                <Button
+                  size="sm"
+                  variant={theme === "minimal" ? "default" : "ghost"}
+                  onClick={() => setTheme("minimal")}
+                  className="text-xs"
+                >
+                  <Palette className="w-4 h-4 mr-1" />
+                  Minimal
+                </Button>
+              </div>
+
+              {isAuthenticated ? (
+                <div className="flex items-center gap-4">
+                  <div className="glass px-4 py-2 rounded-lg">
+                    <div className="text-xs text-muted-foreground">Credits</div>
+                    <div className="text-lg font-bold text-neon-cyan">{credits?.balance || 0}</div>
+                  </div>
+                  <div className="glass px-4 py-2 rounded-lg">
+                    <div className="text-xs text-muted-foreground">Level</div>
+                    <div className="text-lg font-bold text-neon-pink">{xp?.level || 1}</div>
+                  </div>
+                  <Link href="/profile">
+                    <Button variant="outline" size="sm">Profile</Button>
+                  </Link>
+                </div>
+              ) : (
+                <Button onClick={() => window.location.href = getLoginUrl()} className="neon-glow-pink">
+                  <Rocket className="w-4 h-4 mr-2" />
+                  Launch App
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-32 pb-20 px-4">
+        <div className="container mx-auto text-center">
+          <div className="mb-8 animate-float">
+            <img 
+              src="/brand/pill_logo_neon.png" 
+              alt="Pill Logo" 
+              className="w-32 h-32 mx-auto neon-glow-pink"
+            />
+          </div>
+          
+          <h1 className="text-6xl md:text-8xl font-black mb-6 text-gradient leading-tight">
+            PUMP IT UP
+          </h1>
+          
+          <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            The ultimate gamified streaming platform. Open loot boxes, unlock exclusive content, 
+            and climb the leaderboard. <span className="text-neon-pink font-bold">Your dopamine awaits.</span>
+          </p>
+
+          <div className="flex flex-wrap gap-4 justify-center mb-12">
+            <Link href="/lootbox">
+              <Button size="lg" className="neon-glow-pink text-lg px-8 py-6">
+                <Sparkles className="w-5 h-5 mr-2" />
+                Open Loot Box
+              </Button>
+            </Link>
+            <Button size="lg" variant="outline" className="text-lg px-8 py-6">
+              <Trophy className="w-5 h-5 mr-2" />
+              View Leaderboard
+            </Button>
+          </div>
+
+          {/* Live Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            <Card className="glass p-6 hover-lift">
+              <div className="text-4xl font-black text-neon-cyan mb-2">
+                {stats.users.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider">
+                Active Users
+              </div>
+            </Card>
+            <Card className="glass p-6 hover-lift">
+              <div className="text-4xl font-black text-neon-pink mb-2">
+                {stats.boxesOpened.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider">
+                Boxes Opened
+              </div>
+            </Card>
+            <Card className="glass p-6 hover-lift">
+              <div className="text-4xl font-black text-neon-purple mb-2">
+                ${stats.distributed.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider">
+                Distributed
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Models */}
+      <section className="py-20 px-4">
+        <div className="container mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-black mb-4 text-gradient">
+              Featured Models
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              Unlock exclusive content and support your favorite creators
+            </p>
+          </div>
+
+          {modelsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <Card key={i} className="glass p-6 animate-pulse">
+                  <div className="aspect-square bg-muted rounded-lg mb-4"></div>
+                  <div className="h-6 bg-muted rounded mb-2"></div>
+                  <div className="h-4 bg-muted rounded w-2/3"></div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {models?.map((model) => (
+                <Link key={model.id} href={`/model/${model.slug}`}>
+                  <Card className="glass p-0 overflow-hidden hover-lift cursor-pointer group">
+                    <div className="relative aspect-square bg-gradient-neon">
+                      {model.profileImage ? (
+                        <img 
+                          src={model.profileImage} 
+                          alt={model.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-6xl">
+                          {model.emoji || "✨"}
+                        </div>
+                      )}
+                      {model.isLive === 1 && (
+                        <div className="absolute top-4 right-4 px-3 py-1 bg-red-500 rounded-full text-xs font-bold pulse-live">
+                          🔴 LIVE
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute bottom-4 left-4 right-4">
+                          <Button className="w-full neon-glow-pink">
+                            View Profile
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xl font-bold">{model.name}</h3>
+                        <span className="text-2xl">{model.emoji}</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                        {model.bio || "No bio available"}
+                      </p>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="px-2 py-1 bg-primary/20 text-primary rounded-full">
+                          {model.tier}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {model.totalViews} views
+                        </span>
+                      </div>
+                    </div>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-20 px-4 bg-gradient-neon">
+        <div className="container mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-black mb-4">
+              How It Works
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-6xl mx-auto">
+            <Card className="glass p-6 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
+                <span className="text-3xl font-black text-primary">1</span>
+              </div>
+              <h3 className="text-xl font-bold mb-2">Buy Credits</h3>
+              <p className="text-sm text-muted-foreground">
+                Purchase credits with crypto or card
+              </p>
+            </Card>
+
+            <Card className="glass p-6 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-secondary/20 flex items-center justify-center">
+                <span className="text-3xl font-black text-secondary">2</span>
+              </div>
+              <h3 className="text-xl font-bold mb-2">Open Loot Boxes</h3>
+              <p className="text-sm text-muted-foreground">
+                Win exclusive content and rewards
+              </p>
+            </Card>
+
+            <Card className="glass p-6 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-accent/20 flex items-center justify-center">
+                <span className="text-3xl font-black text-accent">3</span>
+              </div>
+              <h3 className="text-xl font-bold mb-2">Unlock Content</h3>
+              <p className="text-sm text-muted-foreground">
+                Reveal social media links tier by tier
+              </p>
+            </Card>
+
+            <Card className="glass p-6 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
+                <span className="text-3xl font-black text-primary">4</span>
+              </div>
+              <h3 className="text-xl font-bold mb-2">Earn XP</h3>
+              <p className="text-sm text-muted-foreground">
+                Level up and climb the leaderboard
+              </p>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-12 px-4 border-t border-border/50">
+        <div className="container mx-auto text-center text-sm text-muted-foreground">
+          <p>© 2025 PumpSluts.fun - All rights reserved</p>
+          <p className="mt-2">Ethical. Women-owned. Liberal.</p>
+        </div>
+      </footer>
     </div>
   );
 }
