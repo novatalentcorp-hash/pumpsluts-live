@@ -172,6 +172,51 @@ export const appRouter = router({
         return await db.getUserTransactions(ctx.user.id, input?.limit || 50);
       }),
   }),
+
+  // Chat router
+  chat: router({
+    getMessages: publicProcedure
+      .input(z.object({ streamId: z.number() }))
+      .query(async ({ input }) => {
+        const db = await import("./db");
+        return await db.getChatMessages(input.streamId);
+      }),
+    sendMessage: protectedProcedure
+      .input(z.object({ streamId: z.number(), message: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        await db.createChatMessage(input.streamId, ctx.user.id, ctx.user.name || "Anonymous", input.message);
+        return { success: true };
+      }),
+    getRecentTips: publicProcedure
+      .input(z.object({ streamId: z.number() }))
+      .query(async ({ input }) => {
+        const db = await import("./db");
+        return await db.getRecentTips(input.streamId);
+      }),
+    sendTip: protectedProcedure
+      .input(z.object({ 
+        streamId: z.number(), 
+        modelId: z.number(), 
+        amount: z.number(), 
+        message: z.string().optional() 
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const success = await db.createTip(
+          input.streamId, 
+          input.modelId, 
+          ctx.user.id, 
+          ctx.user.name || "Anonymous", 
+          input.amount, 
+          input.message
+        );
+        if (!success) {
+          throw new Error("Insufficient credits or tip failed");
+        }
+        return { success: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

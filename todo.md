@@ -350,3 +350,24 @@
 - [x] Implement volume controls
 - [x] Add mute/unmute toggle
 - [x] Add SoundControl component to navigation
+
+## Livestreaming Feature
+- [ ] Add livestream URL field to models schema
+- [ ] Create LiveStream component with HLS/RTMP player
+- [ ] Add live chat component with WebSocket support
+- [ ] Implement real-time viewer count
+- [ ] Add tipping functionality during streams
+- [ ] Create stream status indicators (live/offline)
+- [ ] Add chat moderation features
+- [ ] Implement emote/reaction system
+- [ ] Add stream quality selector
+- [ ] Create stream schedule/notifications
+
+- [x] Add livestream URL field to models schema
+- [x] Create LiveStream component with HLS/RTMP player
+- [x] Add live chat component with real-time messaging
+- [x] Implement real-time viewer count
+- [x] Add tipping functionality during streams
+- [x] Create stream status indicators (live/offline)
+- [x] Add chat messages and tips tables to database
+- [x] Create chat tRPC procedures

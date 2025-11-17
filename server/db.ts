@@ -392,3 +392,85 @@ export async function updateUserTheme(userId: number, theme: string) {
     .set({ theme: theme as any })
     .where(eq(schema.userPreferences.userId, userId));
 }
+
+// ========== CHAT & TIPS ==========
+
+export async function getChatMessages(streamId: number, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return await db.select().from(schema.chatMessages)
+    .where(eq(schema.chatMessages.streamId, streamId))
+    .orderBy(sql`${schema.chatMessages.createdAt} ASC`)
+    .limit(limit);
+}
+
+export async function createChatMessage(streamId: number, userId: number, userName: string, message: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.insert(schema.chatMessages).values({
+    streamId,
+    userId,
+    userName,
+    message,
+  });
+}
+
+export async function getRecentTips(streamId: number, limit: number = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return await db.select().from(schema.tips)
+    .where(eq(schema.tips.streamId, streamId))
+    .orderBy(sql`${schema.tips.createdAt} DESC`)
+    .limit(limit);
+}
+
+export async function createTip(streamId: number, modelId: number, userId: number, userName: string, amount: number, message?: string) {
+  const db = await getDb();
+  if (!db) return false;
+  
+  // Spend credits
+  const success = await spendCredits(userId, amount);
+  if (!success) return false;
+  
+  // Create tip
+  await db.insert(schema.tips).values({
+    streamId,
+    modelId,
+    userId,
+    userName,
+    amount,
+    message,
+    isHighlighted: amount >= 100 ? 1 : 0,
+  });
+  
+  // Add XP for tipping
+  await addXP(userId, Math.floor(amount / 10));
+  
+  return true;
+}
+
+export async function getActiveStream(modelId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(schema.liveStreams)
+    .where(sql`${schema.liveStreams.modelId} = ${modelId} AND ${schema.liveStreams.isLive} = 1`)
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function incrementStreamViewers(streamId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  await db.update(schema.liveStreams)
+    .set({ viewerCount: sql`${schema.liveStreams.viewerCount} + 1` })
+    .where(eq(schema.liveStreams.id, streamId));
+}

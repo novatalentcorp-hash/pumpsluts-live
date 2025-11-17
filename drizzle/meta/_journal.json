@@ -15,6 +15,13 @@
       "when": 1763365360909,
       "tag": "0001_mean_thaddeus_ross",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1763380637473,
+      "tag": "0002_cultured_senator_kelly",
+      "breakpoints": true
     }
   ]
 }
