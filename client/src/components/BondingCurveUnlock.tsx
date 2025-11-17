@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import { PriceHistoryChart } from "@/components/PriceHistoryChart";
 
 interface BondingCurveUnlockProps {
   modelId: number;
@@ -301,6 +302,16 @@ export function BondingCurveUnlock({
               </span>
             </div>
           </div>
+          
+          {/* Price History Chart */}
+          <PriceHistoryChart
+            basePrice={bondingData.basePrice}
+            currentPrice={bondingData.currentPrice}
+            nextPrice={bondingData.nextPrice}
+            totalUnlocks={bondingData.totalUnlocks}
+            multiplier={bondingData.multiplier}
+            tier={tier}
+          />
           
           {/* Social Proof */}
           <div className="text-center text-sm text-muted-foreground">

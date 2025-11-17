@@ -86,20 +86,90 @@ export const appRouter = router({
 
   // Loot boxes router
   lootbox: router({
+    getPrice: publicProcedure
+      .input(z.object({ 
+        boxType: z.enum(["basic", "premium", "legendary"])
+      }))
+      .query(async ({ input }) => {
+        const bondingCurve = await import("./bonding-curve");
+        const db = await import("./db");
+        
+        // Use bonding curve for loot box pricing
+        // Each box type has its own curve tracked by "lootbox_{type}"
+        const tierKey = `lootbox_${input.boxType}`;
+        const curveData = await db.getBondingCurveData(0, tierKey); // modelId=0 for global loot boxes
+        
+        const basePrices = { basic: 50, premium: 150, legendary: 500 };
+        const multipliers = { basic: 105, premium: 108, legendary: 112 }; // 5%, 8%, 12% growth
+        
+        const totalUnlocks = curveData?.totalUnlocks || 0;
+        const basePrice = basePrices[input.boxType];
+        const multiplier = multipliers[input.boxType];
+        
+        const currentPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks, multiplier);
+        const nextPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks + 1, multiplier);
+        
+        return {
+          boxType: input.boxType,
+          basePrice,
+          currentPrice,
+          nextPrice,
+          totalPurchases: totalUnlocks,
+          multiplier,
+        };
+      }),
     purchase: protectedProcedure
       .input(z.object({ 
         boxType: z.enum(["basic", "premium", "legendary"])
       }))
       .mutation(async ({ ctx, input }) => {
         const db = await import("./db");
-        const costs = { basic: 50, premium: 150, legendary: 500 };
-        const cost = costs[input.boxType];
+        const bondingCurve = await import("./bonding-curve");
         
-        const boxId = await db.createLootBox(ctx.user.id, input.boxType, cost);
-        if (!boxId) {
+        // Get current price from bonding curve
+        const tierKey = `lootbox_${input.boxType}`;
+        const curveData = await db.getBondingCurveData(0, tierKey);
+        
+        const basePrices = { basic: 50, premium: 150, legendary: 500 };
+        const multipliers = { basic: 105, premium: 108, legendary: 112 };
+        
+        const totalUnlocks = curveData?.totalUnlocks || 0;
+        const basePrice = basePrices[input.boxType];
+        const multiplier = multipliers[input.boxType];
+        
+        const currentPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks, multiplier);
+        
+        // Check credits
+        const userCredits = await db.getUserCredits(ctx.user.id);
+        if (!userCredits || userCredits.balance < currentPrice) {
           throw new Error("Insufficient credits");
         }
-        return { success: true, boxId };
+        
+        // Deduct credits
+        await db.deductCredits(ctx.user.id, currentPrice);
+        
+        // Create loot box
+        const boxId = await db.createLootBox(ctx.user.id, input.boxType, currentPrice);
+        if (!boxId) {
+          throw new Error("Failed to create loot box");
+        }
+        
+        // Increment bonding curve
+        await db.incrementBondingCurveUnlocks(0, tierKey);
+        
+        // Add XP
+        await db.addXP(ctx.user.id, input.boxType === "legendary" ? 50 : input.boxType === "premium" ? 25 : 10);
+        
+        // Create transaction
+        await db.createTransaction(
+          ctx.user.id,
+          "purchase",
+          currentPrice,
+          `lootbox_${input.boxType}`,
+          "credits"
+        );
+        
+        return { success: true, boxId, pricePaid: currentPrice };
       }),
     open: protectedProcedure
       .input(z.object({ boxId: z.number() }))
@@ -111,6 +181,10 @@ export const appRouter = router({
         }
         return rewards;
       }),
+    getMyBoxes: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      return await db.getUserLootBoxes(ctx.user.id);
+    }),
   }),
 
   // Unlocks router

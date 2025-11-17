@@ -10,6 +10,8 @@ import LootBox from "./pages/LootBox";
 import Leaderboard from "./pages/Leaderboard";
 import Referrals from "./pages/Referrals";
 import Casino from "./pages/Casino";
+import NFTCollection from "./pages/NFTCollection";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -18,6 +20,8 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path="/model/:slug" component={ModelProfile} />
       <Route path="/lootbox" component={LootBox} />
+      <Route path="/collection" component={NFTCollection} />
+      <Route path="/admin" component={AdminDashboard} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/referrals" component={Referrals} />
       <Route path="/casino" component={Casino} />

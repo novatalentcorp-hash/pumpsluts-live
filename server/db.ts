@@ -273,16 +273,33 @@ export async function createLootBox(userId: number, boxType: string, cost: numbe
   const db = await getDb();
   if (!db) return undefined;
   
-  const success = await spendCredits(userId, cost);
-  if (!success) return undefined;
-  
-  const result = await db.insert(schema.lootBoxes).values({
+  // Note: Credits already deducted in router, don't deduct again
+  await db.insert(schema.lootBoxes).values({
     userId,
     boxType: boxType as any,
     cost,
   });
   
-  return result[0];
+  // Get the last inserted box for this user
+  const boxes = await db
+    .select()
+    .from(schema.lootBoxes)
+    .where(eq(schema.lootBoxes.userId, userId))
+    .orderBy(sql`${schema.lootBoxes.createdAt} DESC`)
+    .limit(1);
+  
+  return boxes.length > 0 ? boxes[0].id : undefined;
+}
+
+export async function getUserLootBoxes(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(schema.lootBoxes)
+    .where(eq(schema.lootBoxes.userId, userId))
+    .orderBy(sql`${schema.lootBoxes.createdAt} DESC`);
 }
 
 export async function openLootBox(boxId: number, userId: number) {
