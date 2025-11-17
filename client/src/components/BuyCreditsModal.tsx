@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Sparkles, Zap, Crown, Gem } from "lucide-react";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 interface BuyCreditsModalProps {
   open: boolean;
@@ -18,20 +19,24 @@ const packageIcons = {
 };
 
 export function BuyCreditsModal({ open, onOpenChange }: BuyCreditsModalProps) {
+  const { play } = useSoundEffects();
   const { data: packages } = trpc.stripe.getPackages.useQuery();
   const createCheckout = trpc.stripe.createCheckoutSession.useMutation({
     onSuccess: (data) => {
       if (data.url) {
+        play('purchase');
         toast.success("Redirecting to checkout...");
         window.open(data.url, '_blank');
       }
     },
     onError: (error) => {
+      play('error');
       toast.error("Failed to create checkout session: " + error.message);
     },
   });
 
   const handlePurchase = (packageId: string) => {
+    play('click');
     createCheckout.mutate({ packageId });
   };
 

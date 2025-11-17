@@ -18,6 +18,8 @@ import { RippleEffect } from "@/components/RippleEffect";
 import { BuyCreditsModal } from "@/components/BuyCreditsModal";
 import { ActTitle } from "@/components/ActTitle";
 import FloatingPills from "@/components/FloatingPills";
+import { SoundControl } from "@/components/SoundControl";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -26,6 +28,7 @@ gsap.registerPlugin(ScrollTrigger);
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { play } = useSoundEffects();
   const { data: models, isLoading: modelsLoading } = trpc.models.list.useQuery();
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
     enabled: isAuthenticated,
@@ -121,6 +124,9 @@ export default function Home() {
             </Link>
 
             <div className="flex items-center gap-4">
+              {/* Sound Control */}
+              <SoundControl />
+              
               {/* Theme Switcher */}
               <Button
                 variant="outline"
@@ -140,14 +146,17 @@ export default function Home() {
                     <span className="text-muted-foreground">XP:</span>
                     <span className="font-bold text-neon-cyan">{xp?.totalXP || 0}</span>
                   </div>
-                  <Button 
-                    size="sm" 
-                    onClick={() => setShowBuyCredits(true)}
-                    className="neon-glow-pink"
-                  >
-                    <Zap className="w-4 h-4 mr-1" />
-                    💎 Buy Credits
-                  </Button>
+              <Button 
+                size="sm" 
+                onClick={() => {
+                  play('click');
+                  setShowBuyCredits(true);
+                }}
+                className="neon-glow-pink"
+              >
+                <Zap className="w-4 h-4 mr-1" />
+                💎 Buy Credits
+              </Button>
                   <Link href="/leaderboard">
                     <Button variant="outline" size="sm">
                       <Trophy className="w-4 h-4 mr-1" />

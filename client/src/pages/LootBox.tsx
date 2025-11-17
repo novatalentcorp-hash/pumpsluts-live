@@ -7,9 +7,11 @@ import { Sparkles, Zap, Crown, ArrowLeft, Gift } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 export default function LootBox() {
   const { isAuthenticated } = useAuth();
+  const { play, playSequence } = useSoundEffects();
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
     enabled: isAuthenticated,
   });
@@ -71,11 +73,20 @@ export default function LootBox() {
       setShowRewards(false);
       setRewards(null);
 
+      // Play purchase sound
+      play('purchase');
+
       // Purchase the box
       const purchaseResult = await purchaseLootBox.mutateAsync({ boxType });
       
+      // Play spinning sound
+      play('boxSpin');
+      
       // Wait for animation (3 seconds)
       await new Promise(resolve => setTimeout(resolve, 3000));
+      
+      // Play box open sound
+      play('boxOpen');
 
       // Open the box
       const openResult = await openLootBox.mutateAsync({ boxId: purchaseResult.boxId as any });
@@ -83,12 +94,23 @@ export default function LootBox() {
       setRewards(openResult);
       setShowRewards(true);
       
+      // Play reward sound based on highest rarity
+      const rarities = openResult.rewards.map((r: any) => r.rarity);
+      if (rarities.includes('legendary')) {
+        play('rewardLegendary');
+      } else if (rarities.includes('epic')) {
+        play('rewardRare');
+      } else {
+        play('rewardCommon');
+      }
+      
       // Invalidate queries to update balances
       trpcUtils.credits.getBalance.invalidate();
       trpcUtils.xp.getMyXP.invalidate();
 
       toast.success("🎉 Loot box opened!");
     } catch (error: any) {
+      play('error');
       toast.error(error.message || "Failed to open loot box");
     } finally {
       setIsOpening(false);

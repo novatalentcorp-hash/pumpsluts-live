@@ -13,11 +13,13 @@ import {
 import { useParams, Link } from "wouter";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 export default function ModelProfile() {
   const { slug } = useParams<{ slug: string }>();
   const { user, isAuthenticated } = useAuth();
   const { theme } = useTheme();
+  const { play } = useSoundEffects();
   
   const { data: model, isLoading } = trpc.models.getBySlug.useQuery({ slug: slug! });
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
@@ -31,11 +33,13 @@ export default function ModelProfile() {
   const incrementViews = trpc.models.incrementViews.useMutation();
   const unlockSocial = trpc.unlocks.unlockSocial.useMutation({
     onSuccess: () => {
+      play('unlock');
       toast.success("🎉 Social media unlocked!");
       trpcUtils.unlocks.getMyUnlocks.invalidate();
       trpcUtils.credits.getBalance.invalidate();
     },
     onError: (error) => {
+      play('error');
       toast.error(error.message);
     },
   });

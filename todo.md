@@ -329,3 +329,24 @@
 - [x] Implement scroll-triggered act reveals
 - [x] Add cinematic pacing with timed animations
 - [x] Integrate FloatingPills 3D component
+
+## Sound Effects System
+- [ ] Create sound manager hook for audio playback
+- [ ] Add sound effects for loot box opening
+- [ ] Add sound effects for content unlocks
+- [ ] Add sound effects for level-up notifications
+- [ ] Add sound effects for credit purchases
+- [ ] Add sound effects for button clicks/hovers
+- [ ] Add background ambient music (optional toggle)
+- [ ] Implement volume controls
+- [ ] Add mute/unmute toggle
+
+- [x] Create sound manager hook for audio playback
+- [x] Add sound effects for loot box opening
+- [x] Add sound effects for content unlocks
+- [x] Add sound effects for level-up notifications
+- [x] Add sound effects for credit purchases
+- [x] Add sound effects for button clicks/hovers
+- [x] Implement volume controls
+- [x] Add mute/unmute toggle
+- [x] Add SoundControl component to navigation
