@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CryptoWalletDonation } from "@/components/CryptoWalletDonation";
+import { BondingCurveUnlock } from "@/components/BondingCurveUnlock";
 import { APP_LOGO, getLoginUrl } from "@/const";
 import { useTheme } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
@@ -25,25 +26,12 @@ export default function ModelProfile() {
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
     enabled: isAuthenticated,
   });
-  const { data: unlocks } = trpc.unlocks.getMyUnlocks.useQuery(
-    { modelId: model?.id },
+  const { data: activeSessions } = trpc.unlocks.getActiveUnlockSessions.useQuery(
+    { modelId: model?.id! },
     { enabled: isAuthenticated && !!model }
   );
 
   const incrementViews = trpc.models.incrementViews.useMutation();
-  const unlockSocial = trpc.unlocks.unlockSocial.useMutation({
-    onSuccess: () => {
-      play('unlock');
-      toast.success("🎉 Social media unlocked!");
-      trpcUtils.unlocks.getMyUnlocks.invalidate();
-      trpcUtils.credits.getBalance.invalidate();
-    },
-    onError: (error) => {
-      play('error');
-      toast.error(error.message);
-    },
-  });
-
   const trpcUtils = trpc.useUtils();
 
   // Increment views on mount
@@ -78,49 +66,10 @@ export default function ModelProfile() {
     );
   }
 
-  const socialLinks = model.socialLinks ? JSON.parse(model.socialLinks) : {};
-  const unlockedKeys = new Set(unlocks?.map(u => u.unlockKey) || []);
-
-  const handleUnlock = async (socialKey: string, cost: number) => {
-    if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
-      return;
-    }
-
-    if ((credits?.balance || 0) < cost) {
-      toast.error("Insufficient credits!");
-      return;
-    }
-
-    unlockSocial.mutate({
-      modelId: model.id,
-      socialKey,
-      cost,
-    });
-  };
-
-  const getSocialIcon = (key: string) => {
-    switch (key.toLowerCase()) {
-      case "instagram": return <Instagram className="w-5 h-5" />;
-      case "twitter": return <Twitter className="w-5 h-5" />;
-      case "tiktok": return <Youtube className="w-5 h-5" />;
-      case "youtube": return <Youtube className="w-5 h-5" />;
-      default: return <ExternalLink className="w-5 h-5" />;
-    }
-  };
-
-  const getTierColor = (tier: number) => {
-    if (tier === 1) return "text-green-400 border-green-400";
-    if (tier === 2) return "text-blue-400 border-blue-400";
-    if (tier === 3) return "text-purple-400 border-purple-400";
-    if (tier === 4) return "text-pink-400 border-pink-400";
-    return "text-yellow-400 border-yellow-400";
-  };
-
-  const getTierCost = (tier: number) => {
-    const costs = [0, 0, 50, 150, 300, 500];
-    return costs[tier] || 0;
-  };
+  // Check which tiers have active sessions
+  const activeSessionMap = new Map(
+    activeSessions?.map(s => [s.unlockType, s]) || []
+  );
 
   return (
     <div className="min-h-screen bg-gradient-cyberpunk">
@@ -229,80 +178,78 @@ export default function ModelProfile() {
         </div>
       </section>
 
-      {/* Social Media Unlocks */}
+      {/* Bonding Curve Unlocks */}
       <section className="py-12 px-4">
         <div className="container mx-auto max-w-6xl">
           <div className="mb-8">
             <h2 className="text-3xl font-black mb-2 text-gradient">
-              🔓 Unlock Social Media
+              💎 Progressive Social Media Unlocks
             </h2>
             <p className="text-muted-foreground">
-              Spend credits to reveal exclusive social media links tier by tier
+              Unlock social media handles with dynamic bonding curve pricing. Prices increase as more users unlock!
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Object.entries(socialLinks).map(([key, data]: [string, any]) => {
-              const isUnlocked = data.unlocked || unlockedKeys.has(key);
-              const cost = getTierCost(data.tier);
-              const tierColor = getTierColor(data.tier);
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Instagram */}
+            {model.instagramHandle && (
+              <BondingCurveUnlock
+                modelId={model.id}
+                modelName={model.name}
+                tier="instagram"
+                handle={model.instagramHandle}
+                isUnlocked={activeSessionMap.has('instagram')}
+                sessionExpiresAt={activeSessionMap.get('instagram')?.expiresAt}
+              />
+            )}
 
-              return (
-                <Card 
-                  key={key}
-                  className={`glass p-6 hover-lift ${isUnlocked ? 'border-green-500/50' : ''}`}
-                >
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-3 rounded-lg ${isUnlocked ? 'bg-green-500/20' : 'bg-muted'}`}>
-                        {getSocialIcon(key)}
-                      </div>
-                      <div>
-                        <h3 className="font-bold capitalize">{key}</h3>
-                        <p className={`text-xs px-2 py-1 rounded-full border inline-block ${tierColor}`}>
-                          Tier {data.tier}
-                        </p>
-                      </div>
-                    </div>
-                    {isUnlocked ? (
-                      <Unlock className="w-5 h-5 text-green-500" />
-                    ) : (
-                      <Lock className="w-5 h-5 text-muted-foreground" />
-                    )}
-                  </div>
+            {/* TikTok */}
+            {model.tiktokHandle && (
+              <BondingCurveUnlock
+                modelId={model.id}
+                modelName={model.name}
+                tier="tiktok"
+                handle={model.tiktokHandle}
+                isUnlocked={activeSessionMap.has('tiktok')}
+                sessionExpiresAt={activeSessionMap.get('tiktok')?.expiresAt}
+              />
+            )}
 
-                  {isUnlocked ? (
-                    <a 
-                      href={data.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block"
-                    >
-                      <Button className="w-full neon-glow-cyan">
-                        <ExternalLink className="w-4 h-4 mr-2" />
-                        Visit {key}
-                      </Button>
-                    </a>
-                  ) : (
-                    <Button
-                      className="w-full"
-                      variant="outline"
-                      onClick={() => handleUnlock(key, cost)}
-                      disabled={unlockSocial.isPending}
-                    >
-                      {unlockSocial.isPending ? (
-                        "Unlocking..."
-                      ) : (
-                        <>
-                          <Sparkles className="w-4 h-4 mr-2" />
-                          Unlock for {cost} Credits
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </Card>
-              );
-            })}
+            {/* Chaturbate */}
+            {model.chaturbateHandle && (
+              <BondingCurveUnlock
+                modelId={model.id}
+                modelName={model.name}
+                tier="chaturbate"
+                handle={model.chaturbateHandle}
+                isUnlocked={activeSessionMap.has('chaturbate')}
+                sessionExpiresAt={activeSessionMap.get('chaturbate')?.expiresAt}
+              />
+            )}
+
+            {/* OnlyFans */}
+            {model.onlyfansHandle && (
+              <BondingCurveUnlock
+                modelId={model.id}
+                modelName={model.name}
+                tier="onlyfans"
+                handle={model.onlyfansHandle}
+                isUnlocked={activeSessionMap.has('onlyfans')}
+                sessionExpiresAt={activeSessionMap.get('onlyfans')?.expiresAt}
+              />
+            )}
+
+            {/* Fansly */}
+            {model.fanslyHandle && (
+              <BondingCurveUnlock
+                modelId={model.id}
+                modelName={model.name}
+                tier="fansly"
+                handle={model.fanslyHandle}
+                isUnlocked={activeSessionMap.has('fansly')}
+                sessionExpiresAt={activeSessionMap.get('fansly')?.expiresAt}
+              />
+            )}
           </div>
         </div>
       </section>

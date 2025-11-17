@@ -43,6 +43,13 @@
       "when": 1763386978141,
       "tag": "0005_wet_true_believers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1763397241992,
+      "tag": "0006_minor_mojo",
+      "breakpoints": true
     }
   ]
 }

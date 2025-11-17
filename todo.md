@@ -493,3 +493,16 @@ All features implemented:
 - [ ] Push code to GitHub
 - [ ] Add LICENSE file
 - [ ] Create CONTRIBUTING.md
+
+
+## New Feature Requirements - Bonding Curve & NFT System
+- [x] Write comprehensive whitepaper covering tokenomics, bonding curve mechanics, financial projections, and business model
+- [x] Build bonding curve unlock UI with dynamic pricing display showing current price
+- [x] Add "X users unlocked" counter on model profiles
+- [ ] Create price history chart showing bonding curve progression
+- [x] Implement 25-minute countdown timer after unlock
+- [ ] Build NFT loot box purchasing flow with bonding curve pricing
+- [ ] Create NFT loot box opening animation revealing rarity-based content
+- [ ] Build NFT collection gallery to display owned NFTs
+- [ ] Integrate uploaded model content files into NFT system
+- [x] Add social media handle progressive unlock tiers (Instagram → TikTok → NSFW sites)

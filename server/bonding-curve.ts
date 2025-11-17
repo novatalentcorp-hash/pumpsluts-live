@@ -82,3 +82,89 @@ export function createSessionExpiration(): Date {
   const now = new Date();
   return new Date(now.getTime() + 25 * 60 * 1000); // 25 minutes
 }
+
+/**
+ * Tier-specific bonding curve configuration
+ */
+const TIER_CONFIG = {
+  instagram: { basePrice: 100, multiplier: 110 },
+  tiktok: { basePrice: 200, multiplier: 112 },
+  chaturbate: { basePrice: 500, multiplier: 115 },
+  onlyfans: { basePrice: 1000, multiplier: 118 },
+  fansly: { basePrice: 2000, multiplier: 120 },
+} as const;
+
+export type TierType = keyof typeof TIER_CONFIG;
+
+/**
+ * Get current bonding curve price for a model/tier combination
+ */
+export async function getBondingCurvePrice(
+  modelId: number,
+  tier: TierType
+): Promise<{
+  currentPrice: number;
+  nextPrice: number;
+  totalUnlocks: number;
+  basePrice: number;
+  multiplier: number;
+}> {
+  const db = await import("./db");
+  const config = TIER_CONFIG[tier];
+  
+  // Get current unlock count for this model/tier
+  const curveData = await db.getBondingCurveData(modelId, tier);
+  const totalUnlocks = curveData?.totalUnlocks || 0;
+  
+  const currentPrice = calculateBondingCurvePrice(
+    config.basePrice,
+    totalUnlocks,
+    config.multiplier
+  );
+  
+  const nextPrice = calculateBondingCurvePrice(
+    config.basePrice,
+    totalUnlocks + 1,
+    config.multiplier
+  );
+  
+  return {
+    currentPrice,
+    nextPrice,
+    totalUnlocks,
+    basePrice: config.basePrice,
+    multiplier: config.multiplier,
+  };
+}
+
+/**
+ * Increment bonding curve after successful purchase
+ */
+export async function incrementBondingCurve(
+  modelId: number,
+  tier: TierType
+): Promise<void> {
+  const db = await import("./db");
+  await db.incrementBondingCurveUnlocks(modelId, tier);
+}
+
+/**
+ * Get price history for a model/tier
+ */
+export async function getPriceHistoryForTier(
+  modelId: number,
+  tier: TierType,
+  historyLength: number = 10
+): Promise<Array<{ purchase: number; price: number }>> {
+  const db = await import("./db");
+  const config = TIER_CONFIG[tier];
+  const curveData = await db.getBondingCurveData(modelId, tier);
+  const totalUnlocks = curveData?.totalUnlocks || 0;
+  
+  return getPriceHistory(
+    config.basePrice,
+    totalUnlocks,
+    config.multiplier,
+    historyLength
+  );
+}

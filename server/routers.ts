@@ -141,6 +141,108 @@ export const appRouter = router({
         }
         return { success: true };
       }),
+    getBondingCurvePrice: publicProcedure
+      .input(z.object({
+        modelId: z.number(),
+        tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
+      }))
+      .query(async ({ input }) => {
+        const bondingCurve = await import("./bonding-curve");
+        return bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
+      }),
+    purchaseBondingCurveUnlock: protectedProcedure
+      .input(z.object({
+        modelId: z.number(),
+        tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const bondingCurve = await import("./bonding-curve");
+        const db = await import("./db");
+        
+        const price = await bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
+        const userCredits = await db.getUserCredits(ctx.user.id);
+        
+        if (!userCredits || userCredits.balance < price.currentPrice) {
+          throw new Error("Insufficient credits");
+        }
+        
+        // Deduct credits
+        await db.deductCredits(ctx.user.id, price.currentPrice);
+        
+        // Create time-gated unlock (25 minutes)
+        const expiresAt = new Date(Date.now() + 25 * 60 * 1000);
+        await db.createTimeGatedUnlock(
+          ctx.user.id,
+          input.modelId,
+          input.tier,
+          price.currentPrice,
+          expiresAt
+        );
+        
+        // Increment bonding curve
+        await bondingCurve.incrementBondingCurve(input.modelId, input.tier);
+        
+        // Add XP
+        await db.addXP(ctx.user.id, 25);
+        
+        // Create transaction
+        await db.createTransaction(
+          ctx.user.id,
+          "unlock",
+          price.currentPrice,
+          `${input.tier}_unlock`,
+          "credits"
+        );
+        
+        return { success: true, expiresAt };
+      }),
+    extendSession: protectedProcedure
+      .input(z.object({
+        modelId: z.number(),
+        tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const bondingCurve = await import("./bonding-curve");
+        const db = await import("./db");
+        
+        const price = await bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
+        const extendPrice = Math.floor(price.currentPrice * 0.5); // 50% discount
+        
+        const userCredits = await db.getUserCredits(ctx.user.id);
+        if (!userCredits || userCredits.balance < extendPrice) {
+          throw new Error("Insufficient credits");
+        }
+        
+        // Deduct credits
+        await db.deductCredits(ctx.user.id, extendPrice);
+        
+        // Extend session by 25 minutes
+        const newExpiresAt = new Date(Date.now() + 25 * 60 * 1000);
+        await db.extendTimeGatedUnlock(
+          ctx.user.id,
+          input.modelId,
+          input.tier,
+          newExpiresAt
+        );
+        
+        // Create transaction
+        await db.createTransaction(
+          ctx.user.id,
+          "extend",
+          extendPrice,
+          `${input.tier}_extend`,
+          "credits"
+        );
+        
+        return { success: true, expiresAt: newExpiresAt };
+      }),
+    getActiveUnlockSessions: protectedProcedure
+      .input(z.object({ modelId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const sessions = await db.getUserActiveUnlocks(ctx.user.id);
+        return sessions.filter(s => s.modelId === input.modelId);
+      }),
   }),
 
   // Preferences router

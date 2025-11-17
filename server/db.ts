@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "../drizzle/schema";
 import { InsertUser, users } from "../drizzle/schema";
@@ -165,6 +165,9 @@ export async function spendCredits(userId: number, amount: number) {
     .where(eq(schema.userCredits.userId, userId));
   return true;
 }
+
+// Alias for spendCredits
+export const deductCredits = spendCredits;
 
 // ========== USER XP ==========
 
@@ -737,4 +740,184 @@ export async function getCasinoLeaderboard(limit: number = 10) {
     .where(eq(schema.casinoBets.result, 'win'))
     .orderBy(sql`${schema.casinoBets.payout} DESC`)
     .limit(limit);
+}
+
+
+// ========== BONDING CURVE ==========
+
+export async function getBondingCurveData(modelId: number, tier: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db
+    .select()
+    .from(schema.bondingCurve)
+    .where(
+      and(
+        eq(schema.bondingCurve.modelId, modelId),
+        eq(schema.bondingCurve.tier, tier)
+      )
+    )
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function initializeBondingCurve(modelId: number, tier: string, basePrice: number, growthRate: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  const existing = await getBondingCurveData(modelId, tier);
+  if (existing) return existing;
+  
+  await db.insert(schema.bondingCurve).values({
+    modelId,
+    tier,
+    basePrice,
+    growthRate,
+    totalUnlocks: 0,
+  });
+  
+  return await getBondingCurveData(modelId, tier);
+}
+
+export async function incrementBondingCurveUnlocks(modelId: number, tier: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  // Initialize if doesn't exist
+  const existing = await getBondingCurveData(modelId, tier);
+  if (!existing) {
+    // Default base prices and growth rates
+    const tierConfig: Record<string, { basePrice: number; growthRate: number }> = {
+      instagram: { basePrice: 100, growthRate: 0.10 },
+      tiktok: { basePrice: 200, growthRate: 0.12 },
+      chaturbate: { basePrice: 500, growthRate: 0.15 },
+      onlyfans: { basePrice: 1000, growthRate: 0.18 },
+      fansly: { basePrice: 2000, growthRate: 0.20 },
+    };
+    
+    const config = tierConfig[tier] || { basePrice: 100, growthRate: 0.10 };
+    await initializeBondingCurve(modelId, tier, config.basePrice, config.growthRate);
+  }
+  
+  await db
+    .update(schema.bondingCurve)
+    .set({
+      totalUnlocks: sql`${schema.bondingCurve.totalUnlocks} + 1`,
+      lastUnlockAt: new Date(),
+    })
+    .where(
+      and(
+        eq(schema.bondingCurve.modelId, modelId),
+        eq(schema.bondingCurve.tier, tier)
+      )
+    );
+}
+
+// ========== TIME-GATED UNLOCKS ==========
+
+export async function createTimeGatedUnlock(
+  userId: number,
+  modelId: number,
+  tier: string,
+  pricePaid: number,
+  expiresAt: Date
+) {
+  const db = await getDb();
+  if (!db) return;
+  
+  // Check if active session already exists
+  const existing = await db
+    .select()
+    .from(schema.unlockSessions)
+    .where(
+      and(
+        eq(schema.unlockSessions.userId, userId),
+        eq(schema.unlockSessions.modelId, modelId),
+        eq(schema.unlockSessions.unlockType, tier),
+        sql`${schema.unlockSessions.expiresAt} > CURRENT_TIMESTAMP`
+      )
+    )
+    .limit(1);
+  
+  if (existing.length > 0) {
+    // Extend existing session
+    await db
+      .update(schema.unlockSessions)
+      .set({ expiresAt, isActive: 1 })
+      .where(eq(schema.unlockSessions.id, existing[0].id));
+    return existing[0].id;
+  }
+  
+  // Create new session
+  await db
+    .insert(schema.unlockSessions)
+    .values({
+      userId,
+      modelId,
+      unlockType: tier,
+      expiresAt,
+      isActive: 1,
+    });
+  
+  return true;
+}
+
+export async function extendTimeGatedUnlock(
+  userId: number,
+  modelId: number,
+  tier: string,
+  newExpiresAt: Date
+) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db
+    .update(schema.unlockSessions)
+    .set({ expiresAt: newExpiresAt, isActive: 1 })
+    .where(
+      and(
+        eq(schema.unlockSessions.userId, userId),
+        eq(schema.unlockSessions.modelId, modelId),
+        eq(schema.unlockSessions.unlockType, tier)
+      )
+    );
+}
+
+export async function getActiveTimeGatedUnlock(userId: number, modelId: number, tier: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db
+    .select()
+    .from(schema.unlockSessions)
+    .where(
+      and(
+        eq(schema.unlockSessions.userId, userId),
+        eq(schema.unlockSessions.modelId, modelId),
+        eq(schema.unlockSessions.unlockType, tier),
+        sql`${schema.unlockSessions.expiresAt} > CURRENT_TIMESTAMP`,
+        eq(schema.unlockSessions.isActive, 1)
+      )
+    )
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserActiveUnlocks(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(schema.unlockSessions)
+    .where(
+      and(
+        eq(schema.unlockSessions.userId, userId),
+        sql`${schema.unlockSessions.expiresAt} > CURRENT_TIMESTAMP`,
+        eq(schema.unlockSessions.isActive, 1)
+      )
+    );
 }

@@ -287,6 +287,22 @@ export const unlockSessions = mysqlTable("unlockSessions", {
 export type UnlockSession = typeof unlockSessions.$inferSelect;
 export type InsertUnlockSession = typeof unlockSessions.$inferInsert;
 
+// Bonding curve tracking - stores unlock counts per model/tier for dynamic pricing
+export const bondingCurve = mysqlTable("bondingCurve", {
+  id: int("id").autoincrement().primaryKey(),
+  modelId: int("modelId").notNull(),
+  tier: varchar("tier", { length: 50 }).notNull(), // "instagram", "tiktok", "chaturbate", "onlyfans", "fansly"
+  basePrice: int("basePrice").notNull(),
+  growthRate: int("growthRate").notNull(), // stored as percentage * 100 (e.g., 10% = 1000)
+  totalUnlocks: int("totalUnlocks").default(0).notNull(),
+  lastUnlockAt: timestamp("lastUnlockAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BondingCurve = typeof bondingCurve.$inferSelect;
+export type InsertBondingCurve = typeof bondingCurve.$inferInsert;
+
 // NFT loot boxes - stores NFT content from uploaded files
 export const nftLootBoxes = mysqlTable("nftLootBoxes", {
   id: int("id").autoincrement().primaryKey(),
