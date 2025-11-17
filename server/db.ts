@@ -644,3 +644,97 @@ export async function getTopReferrers(limit: number = 10) {
   .orderBy(sql`${schema.referralCodes.totalReferrals} DESC`)
   .limit(limit);
 }
+
+
+// ========== CASINO ==========
+
+export async function recordCasinoBet(bet: schema.InsertCasinoBet) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.insert(schema.casinoBets).values(bet);
+  return result;
+}
+
+export async function getCasinoStats() {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const stats = await db.select().from(schema.casinoStats).limit(1);
+  
+  if (stats.length === 0) {
+    await db.insert(schema.casinoStats).values({
+      totalBets: 0,
+      totalWagered: 0,
+      totalPaidOut: 0,
+      houseProfit: 0,
+      currentEdge: 75,
+    });
+    return (await db.select().from(schema.casinoStats).limit(1))[0];
+  }
+  
+  return stats[0];
+}
+
+export async function updateCasinoStats(
+  betAmount: number,
+  payout: number,
+  newEdge?: number
+) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const stats = await getCasinoStats();
+  if (!stats) return null;
+  
+  const updates: any = {
+    totalBets: stats.totalBets + 1,
+    totalWagered: stats.totalWagered + betAmount,
+    totalPaidOut: stats.totalPaidOut + payout,
+    houseProfit: stats.houseProfit + (betAmount - payout),
+    updatedAt: new Date(),
+  };
+  
+  if (newEdge !== undefined) {
+    updates.currentEdge = newEdge;
+    updates.lastRebalance = new Date();
+  }
+  
+  await db.update(schema.casinoStats).set(updates).where(eq(schema.casinoStats.id, stats.id));
+  return updates;
+}
+
+export async function getCasinoBetHistory(userId: number, limit: number = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return db
+    .select()
+    .from(schema.casinoBets)
+    .where(eq(schema.casinoBets.userId, userId))
+    .orderBy(sql`${schema.casinoBets.createdAt} DESC`)
+    .limit(limit);
+}
+
+export async function getCasinoLeaderboard(limit: number = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return db
+    .select({
+      userId: schema.casinoBets.userId,
+      userName: schema.users.name,
+      gameType: schema.casinoBets.gameType,
+      betAmount: schema.casinoBets.betAmount,
+      payout: schema.casinoBets.payout,
+      multiplier: schema.casinoBets.multiplier,
+      createdAt: schema.casinoBets.createdAt,
+    })
+    .from(schema.casinoBets)
+    .leftJoin(schema.users, eq(schema.casinoBets.userId, schema.users.id))
+    .where(eq(schema.casinoBets.result, 'win'))
+    .orderBy(sql`${schema.casinoBets.payout} DESC`)
+    .limit(limit);
+}

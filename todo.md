@@ -413,3 +413,17 @@ All features implemented:
 - Social sharing (Twitter, Telegram)
 - Top referrers leaderboard
 - Navigation link added
+
+
+## Crypto Casino
+- [ ] Add casino games database schema (bets, results, house edge tracking)
+- [ ] Create Coin Flip game (75% house win rate)
+- [ ] Create Dice Roll game (75% house win rate)
+- [ ] Create Slots game (75% house win rate)
+- [ ] Create Crash game (75% house win rate)
+- [ ] Implement provably fair system with hash verification
+- [ ] Add house edge rebalancing algorithm
+- [ ] Create casino UI page with game selection
+- [ ] Add bet history and statistics
+- [ ] Implement jackpot system
+- [ ] Add casino leaderboard (biggest wins)

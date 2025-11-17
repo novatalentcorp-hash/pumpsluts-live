@@ -245,6 +245,157 @@ export const appRouter = router({
       return await db.getTopReferrers(10);
     }),
   }),
+
+  // Casino router
+  casino: router({
+    getStats: publicProcedure.query(async () => {
+      const db = await import("./db");
+      return await db.getCasinoStats();
+    }),
+    playCoinFlip: protectedProcedure
+      .input(z.object({ betAmount: z.number(), choice: z.enum(["heads", "tails"]) }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const casino = await import("./casino");
+        
+        // Check balance
+        const credits = await db.getUserCredits(ctx.user.id);
+        if (!credits || credits.balance < input.betAmount) {
+          throw new Error("Insufficient credits");
+        }
+        
+        // Spend credits
+        await db.spendCredits(ctx.user.id, input.betAmount);
+        
+        // Get current house edge
+        const stats = await db.getCasinoStats();
+        const houseEdge = stats?.currentEdge || 75;
+        
+        // Play game
+        const result = casino.playCoinFlip(ctx.user.id, input.betAmount, input.choice, houseEdge);
+        
+        // Record bet
+        await db.recordCasinoBet({
+          userId: ctx.user.id,
+          gameType: "coinflip",
+          betAmount: input.betAmount,
+          multiplier: result.multiplier,
+          result: result.result,
+          payout: result.payout,
+          houseEdge,
+          provablyFairHash: result.provablyFairHash,
+          gameData: JSON.stringify(result.gameData),
+        });
+        
+        // Add winnings
+        if (result.payout > 0) {
+          await db.addCredits(ctx.user.id, result.payout);
+          await db.addXP(ctx.user.id, Math.floor(result.payout / 10));
+        }
+        
+        // Update stats and rebalance
+        await db.updateCasinoStats(input.betAmount, result.payout);
+        const newStats = await db.getCasinoStats();
+        if (newStats) {
+          const newEdge = casino.calculateDynamicEdge(
+            newStats.totalWagered,
+            newStats.totalPaidOut,
+            newStats.currentEdge
+          );
+          if (newEdge !== newStats.currentEdge) {
+            await db.updateCasinoStats(0, 0, newEdge);
+          }
+        }
+        
+        return result;
+      }),
+    playDice: protectedProcedure
+      .input(z.object({ betAmount: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const casino = await import("./casino");
+        
+        const credits = await db.getUserCredits(ctx.user.id);
+        if (!credits || credits.balance < input.betAmount) {
+          throw new Error("Insufficient credits");
+        }
+        
+        await db.spendCredits(ctx.user.id, input.betAmount);
+        
+        const stats = await db.getCasinoStats();
+        const houseEdge = stats?.currentEdge || 75;
+        
+        const result = casino.playDice(ctx.user.id, input.betAmount, houseEdge);
+        
+        await db.recordCasinoBet({
+          userId: ctx.user.id,
+          gameType: "dice",
+          betAmount: input.betAmount,
+          multiplier: result.multiplier,
+          result: result.result,
+          payout: result.payout,
+          houseEdge,
+          provablyFairHash: result.provablyFairHash,
+          gameData: JSON.stringify(result.gameData),
+        });
+        
+        if (result.payout > 0) {
+          await db.addCredits(ctx.user.id, result.payout);
+          await db.addXP(ctx.user.id, Math.floor(result.payout / 10));
+        }
+        
+        await db.updateCasinoStats(input.betAmount, result.payout);
+        
+        return result;
+      }),
+    playSlots: protectedProcedure
+      .input(z.object({ betAmount: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const casino = await import("./casino");
+        
+        const credits = await db.getUserCredits(ctx.user.id);
+        if (!credits || credits.balance < input.betAmount) {
+          throw new Error("Insufficient credits");
+        }
+        
+        await db.spendCredits(ctx.user.id, input.betAmount);
+        
+        const stats = await db.getCasinoStats();
+        const houseEdge = stats?.currentEdge || 75;
+        
+        const result = casino.playSlots(ctx.user.id, input.betAmount, houseEdge);
+        
+        await db.recordCasinoBet({
+          userId: ctx.user.id,
+          gameType: "slots",
+          betAmount: input.betAmount,
+          multiplier: result.multiplier,
+          result: result.result,
+          payout: result.payout,
+          houseEdge,
+          provablyFairHash: result.provablyFairHash,
+          gameData: JSON.stringify(result.gameData),
+        });
+        
+        if (result.payout > 0) {
+          await db.addCredits(ctx.user.id, result.payout);
+          await db.addXP(ctx.user.id, Math.floor(result.payout / 10));
+        }
+        
+        await db.updateCasinoStats(input.betAmount, result.payout);
+        
+        return result;
+      }),
+    getBetHistory: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      return await db.getCasinoBetHistory(ctx.user.id, 20);
+    }),
+    getLeaderboard: publicProcedure.query(async () => {
+      const db = await import("./db");
+      return await db.getCasinoLeaderboard(10);
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

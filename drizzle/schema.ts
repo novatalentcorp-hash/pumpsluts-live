@@ -230,3 +230,37 @@ export const referrals = mysqlTable("referrals", {
 
 export type Referral = typeof referrals.$inferSelect;
 export type InsertReferral = typeof referrals.$inferInsert;
+
+
+// Casino games table - tracks all casino bets and results
+export const casinoBets = mysqlTable("casinoBets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  gameType: mysqlEnum("gameType", ["coinflip", "dice", "slots", "crash"]).notNull(),
+  betAmount: int("betAmount").notNull(),
+  multiplier: int("multiplier").default(0).notNull(), // 100 = 1x, 200 = 2x
+  result: mysqlEnum("result", ["win", "loss"]).notNull(),
+  payout: int("payout").default(0).notNull(),
+  houseEdge: int("houseEdge").default(75).notNull(), // percentage
+  provablyFairHash: varchar("provablyFairHash", { length: 64 }),
+  gameData: text("gameData"), // JSON with game-specific data
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CasinoBet = typeof casinoBets.$inferSelect;
+export type InsertCasinoBet = typeof casinoBets.$inferInsert;
+
+// Casino stats table - tracks house performance and rebalancing
+export const casinoStats = mysqlTable("casinoStats", {
+  id: int("id").autoincrement().primaryKey(),
+  totalBets: int("totalBets").default(0).notNull(),
+  totalWagered: int("totalWagered").default(0).notNull(),
+  totalPaidOut: int("totalPaidOut").default(0).notNull(),
+  houseProfit: int("houseProfit").default(0).notNull(),
+  currentEdge: int("currentEdge").default(75).notNull(), // dynamic edge
+  lastRebalance: timestamp("lastRebalance").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CasinoStats = typeof casinoStats.$inferSelect;
+export type InsertCasinoStats = typeof casinoStats.$inferInsert;

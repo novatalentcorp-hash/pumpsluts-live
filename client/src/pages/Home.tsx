@@ -169,6 +169,11 @@ export default function Home() {
                       Referrals
                     </Button>
                   </Link>
+                  <Link href="/casino">
+                    <Button variant="outline" size="sm" className="bg-gradient-to-r from-primary/20 to-accent/20">
+                      🎰 Casino
+                    </Button>
+                  </Link>
                 </div>
               ) : (
                 <Button onClick={() => window.location.href = getLoginUrl()} className="neon-glow-pink">
