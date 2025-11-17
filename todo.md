@@ -165,3 +165,10 @@
 - [x] Strengthen pill logo motif throughout site
 - [x] Enhance gambling/casino aesthetics
 - [x] Add more neon effects and animations
+
+## UI Improvements
+- [x] Update pink colors to softer, easier-on-eyes palette
+- [x] Add more advanced animations and transitions
+- [x] Embed Pump.fun livestream in hero section
+- [x] Add floating particles/effects
+- [x] Enhance hover effects and micro-interactions

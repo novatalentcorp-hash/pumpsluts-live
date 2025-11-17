@@ -118,6 +118,24 @@ export default function Home() {
             />
           </div>
           
+          {/* Pump.fun Live Embed */}
+          <div className="mb-8 max-w-4xl mx-auto">
+            <Card className="glass p-2 overflow-hidden animate-scale-in">
+              <div className="relative aspect-video bg-gradient-neon rounded-lg overflow-hidden">
+                <iframe
+                  src="https://pump.fun/board"
+                  className="w-full h-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title="Pump.fun Live"
+                />
+                <div className="absolute top-4 right-4 px-3 py-1 bg-red-500 rounded-full text-xs font-bold pulse-live">
+                  🔴 LIVE
+                </div>
+              </div>
+            </Card>
+          </div>
+          
           <h1 className="text-6xl md:text-8xl font-black mb-6 text-gradient leading-tight">
             PUMPSLUTS 💊
           </h1>
@@ -129,7 +147,7 @@ export default function Home() {
             <span className="text-neon-pink font-bold">Your dopamine fix is here. 💊</span>
           </p>
 
-          <div className="flex flex-wrap gap-4 justify-center mb-12">
+          <div className="flex flex-wrap gap-4 justify-center mb-12 animate-slide-in">
             <Link href="/lootbox">
               <Button size="lg" className="neon-glow-pink text-lg px-8 py-6">
                 <Sparkles className="w-5 h-5 mr-2" />
@@ -144,7 +162,7 @@ export default function Home() {
 
           {/* Live Stats */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            <Card className="glass p-6 hover-lift">
+            <Card className="glass p-6 hover-lift animate-slide-in" style={{ animationDelay: '0.1s' }}>
               <div className="text-4xl font-black text-neon-cyan mb-2">
                 {stats.users.toLocaleString()}
               </div>
@@ -152,7 +170,7 @@ export default function Home() {
                 Active Users
               </div>
             </Card>
-            <Card className="glass p-6 hover-lift">
+            <Card className="glass p-6 hover-lift animate-slide-in" style={{ animationDelay: '0.2s' }}>
               <div className="text-4xl font-black text-neon-pink mb-2">
                 {stats.boxesOpened.toLocaleString()}
               </div>
@@ -160,7 +178,7 @@ export default function Home() {
                 Boxes Opened
               </div>
             </Card>
-            <Card className="glass p-6 hover-lift">
+            <Card className="glass p-6 hover-lift animate-slide-in" style={{ animationDelay: '0.3s' }}>
               <div className="text-4xl font-black text-neon-purple mb-2">
                 ${stats.distributed.toLocaleString()}
               </div>
@@ -196,9 +214,12 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {models?.map((model) => (
+              {models?.map((model, index) => (
                 <Link key={model.id} href={`/model/${model.slug}`}>
-                  <Card className="glass p-0 overflow-hidden hover-lift cursor-pointer group">
+                  <Card 
+                    className="glass p-0 overflow-hidden hover-lift cursor-pointer group animate-scale-in"
+                    style={{ animationDelay: `${index * 0.1}s` }}
+                  >
                     <div className="relative aspect-square bg-gradient-neon">
                       {model.profileImage ? (
                         <img 
