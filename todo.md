@@ -612,13 +612,26 @@ All features implemented:
 
 
 ## Social Media Live Monitoring
-- [ ] Create social media monitoring service for Instagram live detection
-- [ ] Add TikTok live stream detection
-- [ ] Monitor Chaturbate online status
-- [ ] Track OnlyFans live status
-- [ ] Monitor Fansly live broadcasts
-- [ ] Build notification queue system
-- [ ] Send push notifications when models go live
+- [x] Create social media monitoring service for Instagram live detection
+- [x] Add TikTok live stream detection
+- [x] Monitor Chaturbate online status
+- [x] Track OnlyFans live status
+- [x] Monitor Fansly live broadcasts
+- [x] Build notification queue system
+- [x] Send push notifications when models go live
 - [ ] Add user notification preferences (which models to follow)
 - [ ] Create notification history/inbox
 - [ ] Add "Mark all as read" functionality
+
+
+## User Profile Page
+- [x] Create user profile page route
+- [x] Display current credit balance prominently
+- [x] Show transaction history table with pagination
+- [x] Add filters for transaction types (purchase/unlock/loot box/tip)
+- [x] Display total spent and total earned stats
+- [x] Show owned NFTs count and rarity breakdown
+- [x] Add referral stats (referrals made, rewards earned)
+- [x] Display XP level and progress bar
+- [ ] Show achievement badges
+- [ ] Add account settings section

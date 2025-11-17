@@ -1005,3 +1005,17 @@ export async function getUserByWalletAddress(walletAddress: string) {
 
   return result.length > 0 ? result[0] : undefined;
 }
+
+
+export async function getReferralStats(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const code = await getReferralCode(userId);
+  if (!code) return { totalReferrals: 0, totalRewards: 0 };
+
+  return {
+    totalReferrals: code.totalReferrals,
+    totalRewards: code.totalRewards,
+  };
+}

@@ -12,6 +12,8 @@ import Referrals from "./pages/Referrals";
 import Casino from "./pages/Casino";
 import NFTCollection from "./pages/NFTCollection";
 import AdminDashboard from "./pages/AdminDashboard";
+import NFTDetail from "./pages/NFTDetail";
+import Profile from "./pages/Profile";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -21,6 +23,8 @@ function Router() {
       <Route path="/model/:slug" component={ModelProfile} />
       <Route path="/lootbox" component={LootBox} />
       <Route path="/collection" component={NFTCollection} />
+      <Route path="/nft/:id" component={NFTDetail} />
+      <Route path="/profile" component={Profile} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/referrals" component={Referrals} />

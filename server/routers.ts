@@ -102,6 +102,21 @@ export const appRouter = router({
         await db.createTransaction(ctx.user.id, "purchase", input.amount, "credits", input.paymentMethod);
         return { success: true, newBalance: (await db.getUserCredits(ctx.user.id))?.balance };
       }),
+    getTransactionHistory: protectedProcedure.query(async ({ ctx }) => {
+      const { getDb } = await import("./db");
+      const { transactions } = await import("../drizzle/schema");
+      const { eq, desc } = await import("drizzle-orm");
+      
+      const db = await getDb();
+      if (!db) return [];
+      
+      return await db
+        .select()
+        .from(transactions)
+        .where(eq(transactions.userId, ctx.user.id))
+        .orderBy(desc(transactions.createdAt))
+        .limit(100);
+    }),
   }),
 
   // XP and Leaderboard router
@@ -224,6 +239,24 @@ export const appRouter = router({
       const db = await import("./db");
       return await db.getUserLootBoxes(ctx.user.id);
     }),
+    getNFTById: publicProcedure
+      .input(z.object({ nftId: z.number() }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { lootBoxes } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        
+        const db = await getDb();
+        if (!db) return null;
+        
+        const result = await db
+          .select()
+          .from(lootBoxes)
+          .where(eq(lootBoxes.id, input.nftId))
+          .limit(1);
+        
+        return result.length > 0 ? result[0] : null;
+      }),
   }),
 
   // Unlocks router
@@ -458,6 +491,10 @@ export const appRouter = router({
     getTopReferrers: publicProcedure.query(async () => {
       const db = await import("./db");
       return await db.getTopReferrers(10);
+    }),
+    getMyStats: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      return await db.getReferralStats(ctx.user.id);
     }),
   }),
 
