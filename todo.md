@@ -1,0 +1,135 @@
+# PumpSluts.fun - Project TODO
+
+## Phase 1: Database Schema & Core Infrastructure
+- [ ] Design and implement models table with social media links
+- [ ] Design and implement loot boxes table with rarity tiers
+- [ ] Design and implement user credits/currency system
+- [ ] Design and implement unlocks tracking table
+- [ ] Design and implement XP and leaderboard system
+- [ ] Design and implement transactions/payments history table
+- [ ] Design and implement live streaming sessions table
+- [ ] Push all database migrations
+
+## Phase 2: Backend API & Business Logic
+- [ ] Create tRPC procedures for model CRUD operations
+- [ ] Create tRPC procedures for loot box opening mechanics
+- [ ] Create tRPC procedures for credit purchase and management
+- [ ] Create tRPC procedures for unlock progression system
+- [ ] Create tRPC procedures for XP tracking and leaderboard
+- [ ] Create tRPC procedures for payment processing (crypto + Stripe)
+- [ ] Create tRPC procedures for live streaming integration
+
+## Phase 3: UI Theme System (Multiple Skins)
+- [ ] Design Theme 1: Cyberpunk Neon (default)
+- [ ] Design Theme 2: Luxury Casino
+- [ ] Design Theme 3: Minimal Modern
+- [ ] Implement theme switcher component
+- [ ] Create theme persistence in user preferences
+
+## Phase 4: Landing Page & Hero Section
+- [ ] Create explosive hero section with animated pill logo
+- [ ] Add live stats counter (users, boxes opened, $ distributed)
+- [ ] Create featured models carousel
+- [ ] Add "How It Works" section
+- [ ] Implement scroll-triggered animations
+
+## Phase 5: Loot Box System
+- [ ] Design loot box opening animation
+- [ ] Implement rarity system (Common, Rare, Epic, Legendary)
+- [ ] Create reward reveal animation with confetti
+- [ ] Build loot box inventory page
+- [ ] Add purchase loot box flow
+- [ ] Implement free daily loot box mechanic
+
+## Phase 6: Model Profiles & Discovery
+- [ ] Create model grid/card layout
+- [ ] Build individual model profile pages
+- [ ] Implement social media unlock progression
+- [ ] Add "Pay to Discover" mechanic for locked socials
+- [ ] Create model search and filtering
+- [ ] Add model categories/tags system
+
+## Phase 7: Gamification Features
+- [ ] Implement XP system for all user actions
+- [ ] Create level progression with rewards
+- [ ] Build global leaderboard with rankings
+- [ ] Add achievement/badge system
+- [ ] Create daily quests and missions
+- [ ] Implement streak bonuses
+- [ ] Add referral rewards system
+
+## Phase 8: Payment Integration
+- [ ] Integrate Stripe payment processing
+- [ ] Add Solana wallet connection (7fsrr5dax7tnJvnqeFfZJL5kgbmqDdzKLMWT2UrWKycf)
+- [ ] Add Ethereum wallet connection (0x5550edf4E8e87211a511722bD3B6bDfaA893129e)
+- [ ] Add Sui wallet connection (0x83f3cf372b081cb314c27ddea8045059ec98b37bf4c8c9188b524e5f0109d3d6)
+- [ ] Add Bitcoin Taproot support (bc1penk47mqvasa4gq9nkta5xfhde6wcjauc38p525fmnpwaw6kpjsaqhf8sut)
+- [ ] Add Bitcoin Segwit support (bc1qghvm2cc3ep5pu8rddkge2xzd6szut2ynrjh2h3)
+- [ ] Implement credit purchase flow
+- [ ] Add donation buttons under model profiles
+- [ ] Create transaction history page
+
+## Phase 9: Live Streaming Features
+- [ ] Integrate pump.fun livestream embeds
+- [ ] Create live streaming schedule page
+- [ ] Add real-time viewer count
+- [ ] Implement live chat integration
+- [ ] Add live donation alerts
+- [ ] Create "Now Live" notifications
+
+## Phase 10: User Dashboard
+- [ ] Create user profile page
+- [ ] Build wallet/credits display
+- [ ] Show unlocked content collection
+- [ ] Display XP progress and level
+- [ ] Show achievement badges
+- [ ] Add transaction history
+
+## Phase 11: Admin Panel
+- [ ] Create admin dashboard
+- [ ] Build model management interface
+- [ ] Add loot box configuration tools
+- [ ] Create analytics dashboard
+- [ ] Add user management tools
+- [ ] Implement content moderation features
+
+## Phase 12: Performance & Optimization
+- [ ] Optimize image loading with lazy loading
+- [ ] Implement infinite scroll for model grid
+- [ ] Add service worker for offline support
+- [ ] Optimize bundle size with code splitting
+- [ ] Add CDN for static assets
+- [ ] Implement caching strategies
+
+## Phase 13: Mobile Optimization
+- [ ] Ensure responsive design across all pages
+- [ ] Optimize touch interactions
+- [ ] Add mobile-specific navigation
+- [ ] Test on various device sizes
+- [ ] Optimize animations for mobile performance
+
+## Phase 14: Testing & Polish
+- [ ] Test all payment flows
+- [ ] Test loot box mechanics
+- [ ] Test theme switching
+- [ ] Cross-browser testing
+- [ ] Performance testing
+- [ ] Security audit
+- [ ] Final UI polish and animations
+
+## Completed
+- [x] Design and implement models table with social media links
+- [x] Design and implement loot boxes table with rarity tiers
+- [x] Design and implement user credits/currency system
+- [x] Design and implement unlocks tracking table
+- [x] Design and implement XP and leaderboard system
+- [x] Design and implement transactions/payments history table
+- [x] Design and implement live streaming sessions table
+- [x] Push all database migrations
+
+- [x] Create tRPC procedures for model CRUD operations
+- [x] Create tRPC procedures for loot box opening mechanics
+- [x] Create tRPC procedures for credit purchase and management
+- [x] Create tRPC procedures for unlock progression system
+- [x] Create tRPC procedures for XP tracking and leaderboard
+- [x] Create tRPC procedures for payment processing (crypto + Stripe)

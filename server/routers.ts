@@ -1,7 +1,8 @@
+import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -17,12 +18,158 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // Models router
+  models: router({
+    list: publicProcedure.query(async () => {
+      return await import("./db").then(db => db.getAllModels());
+    }),
+    getBySlug: publicProcedure
+      .input(z.object({ slug: z.string() }))
+      .query(async ({ input }) => {
+        const db = await import("./db");
+        return await db.getModelBySlug(input.slug);
+      }),
+    incrementViews: publicProcedure
+      .input(z.object({ modelId: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await import("./db");
+        await db.updateModelViews(input.modelId);
+        return { success: true };
+      }),
+  }),
+
+  // Credits router
+  credits: router({
+    getBalance: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      let credits = await db.getUserCredits(ctx.user.id);
+      if (!credits) {
+        await db.createUserCredits(ctx.user.id);
+        credits = await db.getUserCredits(ctx.user.id);
+      }
+      return credits;
+    }),
+    purchase: protectedProcedure
+      .input(z.object({ 
+        amount: z.number().positive(),
+        paymentMethod: z.enum(["stripe", "solana", "ethereum", "sui", "bitcoin"])
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        // In production, verify payment here
+        await db.addCredits(ctx.user.id, input.amount);
+        await db.createTransaction(ctx.user.id, "purchase", input.amount, "credits", input.paymentMethod);
+        return { success: true, newBalance: (await db.getUserCredits(ctx.user.id))?.balance };
+      }),
+  }),
+
+  // XP and Leaderboard router
+  xp: router({
+    getMyXP: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      let xp = await db.getUserXP(ctx.user.id);
+      if (!xp) {
+        await db.createUserXP(ctx.user.id);
+        xp = await db.getUserXP(ctx.user.id);
+      }
+      return xp;
+    }),
+    getLeaderboard: publicProcedure
+      .input(z.object({ limit: z.number().optional() }).optional())
+      .query(async ({ input }) => {
+        const db = await import("./db");
+        return await db.getLeaderboard(input?.limit || 100);
+      }),
+  }),
+
+  // Loot boxes router
+  lootbox: router({
+    purchase: protectedProcedure
+      .input(z.object({ 
+        boxType: z.enum(["basic", "premium", "legendary"])
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const costs = { basic: 50, premium: 150, legendary: 500 };
+        const cost = costs[input.boxType];
+        
+        const boxId = await db.createLootBox(ctx.user.id, input.boxType, cost);
+        if (!boxId) {
+          throw new Error("Insufficient credits");
+        }
+        return { success: true, boxId };
+      }),
+    open: protectedProcedure
+      .input(z.object({ boxId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const rewards = await db.openLootBox(input.boxId, ctx.user.id);
+        if (!rewards) {
+          throw new Error("Box not found or already opened");
+        }
+        return rewards;
+      }),
+  }),
+
+  // Unlocks router
+  unlocks: router({
+    getMyUnlocks: protectedProcedure
+      .input(z.object({ modelId: z.number().optional() }).optional())
+      .query(async ({ ctx, input }) => {
+        const db = await import("./db");
+        return await db.getUserUnlocks(ctx.user.id, input?.modelId);
+      }),
+    unlockSocial: protectedProcedure
+      .input(z.object({
+        modelId: z.number(),
+        socialKey: z.string(),
+        cost: z.number(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        const success = await db.createUnlock(
+          ctx.user.id,
+          input.modelId,
+          "social",
+          input.socialKey,
+          input.cost
+        );
+        if (!success) {
+          throw new Error("Insufficient credits or already unlocked");
+        }
+        return { success: true };
+      }),
+  }),
+
+  // Preferences router
+  preferences: router({
+    get: protectedProcedure.query(async ({ ctx }) => {
+      const db = await import("./db");
+      let prefs = await db.getUserPreferences(ctx.user.id);
+      if (!prefs) {
+        await db.createUserPreferences(ctx.user.id);
+        prefs = await db.getUserPreferences(ctx.user.id);
+      }
+      return prefs;
+    }),
+    updateTheme: protectedProcedure
+      .input(z.object({ theme: z.enum(["cyberpunk", "casino", "minimal"]) }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await import("./db");
+        await db.updateUserTheme(ctx.user.id, input.theme);
+        return { success: true };
+      }),
+  }),
+
+  // Transactions router
+  transactions: router({
+    getMyTransactions: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }).optional())
+      .query(async ({ ctx, input }) => {
+        const db = await import("./db");
+        return await db.getUserTransactions(ctx.user.id, input?.limit || 50);
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

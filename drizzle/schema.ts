@@ -25,4 +25,148 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+// Models table - stores all model/creator information
+export const models = mysqlTable("models", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  displayName: varchar("displayName", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  emoji: varchar("emoji", { length: 10 }),
+  profileImage: text("profileImage"),
+  coverImage: text("coverImage"),
+  bio: text("bio"),
+  tier: mysqlEnum("tier", ["standard", "premium", "legendary"]).default("standard").notNull(),
+  baseUnlockCost: int("baseUnlockCost").default(50).notNull(),
+  totalViews: int("totalViews").default(0).notNull(),
+  totalUnlocks: int("totalUnlocks").default(0).notNull(),
+  isLive: int("isLive").default(0).notNull(), // 0 or 1 for boolean
+  liveStreamUrl: text("liveStreamUrl"),
+  socialLinks: text("socialLinks"), // JSON string
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Model = typeof models.$inferSelect;
+export type InsertModel = typeof models.$inferInsert;
+
+// Model images table - stores multiple images per model for loot boxes
+export const modelImages = mysqlTable("modelImages", {
+  id: int("id").autoincrement().primaryKey(),
+  modelId: int("modelId").notNull(),
+  imageUrl: text("imageUrl").notNull(),
+  rarity: mysqlEnum("rarity", ["common", "rare", "epic", "legendary"]).default("common").notNull(),
+  isUnlocked: int("isUnlocked").default(0).notNull(), // 0 or 1
+  unlockCost: int("unlockCost").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ModelImage = typeof modelImages.$inferSelect;
+export type InsertModelImage = typeof modelImages.$inferInsert;
+
+// User credits table - tracks user currency balance
+export const userCredits = mysqlTable("userCredits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  balance: int("balance").default(0).notNull(),
+  totalEarned: int("totalEarned").default(0).notNull(),
+  totalSpent: int("totalSpent").default(0).notNull(),
+  lastPurchaseAt: timestamp("lastPurchaseAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserCredits = typeof userCredits.$inferSelect;
+export type InsertUserCredits = typeof userCredits.$inferInsert;
+
+// Loot boxes table - tracks loot box purchases and openings
+export const lootBoxes = mysqlTable("lootBoxes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  boxType: mysqlEnum("boxType", ["basic", "premium", "legendary"]).default("basic").notNull(),
+  cost: int("cost").notNull(),
+  isOpened: int("isOpened").default(0).notNull(),
+  contents: text("contents"), // JSON string of rewards
+  openedAt: timestamp("openedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type LootBox = typeof lootBoxes.$inferSelect;
+export type InsertLootBox = typeof lootBoxes.$inferInsert;
+
+// Unlocks table - tracks what content users have unlocked
+export const unlocks = mysqlTable("unlocks", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  modelId: int("modelId").notNull(),
+  unlockType: mysqlEnum("unlockType", ["social", "image", "premium"]).notNull(),
+  unlockKey: varchar("unlockKey", { length: 255 }).notNull(), // e.g., "instagram", "image_123"
+  creditsCost: int("creditsCost").notNull(),
+  unlockedAt: timestamp("unlockedAt").defaultNow().notNull(),
+});
+
+export type Unlock = typeof unlocks.$inferSelect;
+export type InsertUnlock = typeof unlocks.$inferInsert;
+
+// User XP and leveling system
+export const userXP = mysqlTable("userXP", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  totalXP: int("totalXP").default(0).notNull(),
+  level: int("level").default(1).notNull(),
+  weeklyXP: int("weeklyXP").default(0).notNull(),
+  globalRank: int("globalRank").default(0),
+  weeklyRank: int("weeklyRank").default(0),
+  badges: text("badges"), // JSON array of badge IDs
+  lastActionAt: timestamp("lastActionAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserXP = typeof userXP.$inferSelect;
+export type InsertUserXP = typeof userXP.$inferInsert;
+
+// Transactions table - tracks all financial transactions
+export const transactions = mysqlTable("transactions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  type: mysqlEnum("type", ["purchase", "donation", "reward", "refund"]).notNull(),
+  amount: int("amount").notNull(), // in credits or cents
+  currency: varchar("currency", { length: 20 }).notNull(), // "credits", "usd", "sol", "eth", etc.
+  paymentMethod: varchar("paymentMethod", { length: 50 }), // "stripe", "solana", "ethereum", etc.
+  status: mysqlEnum("status", ["pending", "completed", "failed", "refunded"]).default("pending").notNull(),
+  metadata: text("metadata"), // JSON string for additional data
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = typeof transactions.$inferInsert;
+
+// Live streams table - tracks streaming sessions
+export const liveStreams = mysqlTable("liveStreams", {
+  id: int("id").autoincrement().primaryKey(),
+  modelId: int("modelId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  streamUrl: text("streamUrl").notNull(),
+  thumbnailUrl: text("thumbnailUrl"),
+  viewerCount: int("viewerCount").default(0).notNull(),
+  isLive: int("isLive").default(1).notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  endedAt: timestamp("endedAt"),
+});
+
+export type LiveStream = typeof liveStreams.$inferSelect;
+export type InsertLiveStream = typeof liveStreams.$inferInsert;
+
+// User preferences table - stores theme and settings
+export const userPreferences = mysqlTable("userPreferences", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  theme: mysqlEnum("theme", ["cyberpunk", "casino", "minimal"]).default("cyberpunk").notNull(),
+  soundEnabled: int("soundEnabled").default(1).notNull(),
+  notificationsEnabled: int("notificationsEnabled").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserPreferences = typeof userPreferences.$inferSelect;
+export type InsertUserPreferences = typeof userPreferences.$inferInsert;

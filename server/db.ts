@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
+import * as schema from "../drizzle/schema";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -89,4 +90,303 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ========== MODELS ==========
+
+export async function getAllModels() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(schema.models);
+}
+
+export async function getModelBySlug(slug: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(schema.models).where(eq(schema.models.slug, slug)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getModelById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(schema.models).where(eq(schema.models.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateModelViews(modelId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(schema.models)
+    .set({ totalViews: sql`${schema.models.totalViews} + 1` })
+    .where(eq(schema.models.id, modelId));
+}
+
+// ========== USER CREDITS ==========
+
+export async function getUserCredits(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(schema.userCredits).where(eq(schema.userCredits.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createUserCredits(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(schema.userCredits).values({
+    userId,
+    balance: 100, // Starting bonus
+    totalEarned: 100,
+  });
+}
+
+export async function addCredits(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(schema.userCredits)
+    .set({
+      balance: sql`${schema.userCredits.balance} + ${amount}`,
+      totalEarned: sql`${schema.userCredits.totalEarned} + ${amount}`,
+    })
+    .where(eq(schema.userCredits.userId, userId));
+}
+
+export async function spendCredits(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return false;
+  
+  const credits = await getUserCredits(userId);
+  if (!credits || credits.balance < amount) return false;
+  
+  await db.update(schema.userCredits)
+    .set({
+      balance: sql`${schema.userCredits.balance} - ${amount}`,
+      totalSpent: sql`${schema.userCredits.totalSpent} + ${amount}`,
+    })
+    .where(eq(schema.userCredits.userId, userId));
+  return true;
+}
+
+// ========== USER XP ==========
+
+export async function getUserXP(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(schema.userXP).where(eq(schema.userXP.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createUserXP(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(schema.userXP).values({ userId });
+}
+
+export async function addXP(userId: number, xp: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  const currentXP = await getUserXP(userId);
+  if (!currentXP) {
+    await createUserXP(userId);
+  }
+  
+  const newTotalXP = (currentXP?.totalXP || 0) + xp;
+  const newLevel = Math.floor(newTotalXP / 100) + 1; // Level up every 100 XP
+  
+  await db.update(schema.userXP)
+    .set({
+      totalXP: newTotalXP,
+      level: newLevel,
+      weeklyXP: sql`${schema.userXP.weeklyXP} + ${xp}`,
+      lastActionAt: new Date(),
+    })
+    .where(eq(schema.userXP.userId, userId));
+}
+
+export async function getLeaderboard(limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return await db.select({
+    userId: schema.userXP.userId,
+    totalXP: schema.userXP.totalXP,
+    level: schema.userXP.level,
+    badges: schema.userXP.badges,
+  })
+  .from(schema.userXP)
+  .orderBy(sql`${schema.userXP.totalXP} DESC`)
+  .limit(limit);
+}
+
+// ========== UNLOCKS ==========
+
+export async function getUserUnlocks(userId: number, modelId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  if (modelId) {
+    return await db.select().from(schema.unlocks)
+      .where(sql`${schema.unlocks.userId} = ${userId} AND ${schema.unlocks.modelId} = ${modelId}`);
+  }
+  return await db.select().from(schema.unlocks).where(eq(schema.unlocks.userId, userId));
+}
+
+export async function createUnlock(userId: number, modelId: number, unlockType: string, unlockKey: string, cost: number) {
+  const db = await getDb();
+  if (!db) return false;
+  
+  // Check if already unlocked
+  const existing = await db.select().from(schema.unlocks)
+    .where(sql`${schema.unlocks.userId} = ${userId} AND ${schema.unlocks.modelId} = ${modelId} AND ${schema.unlocks.unlockKey} = ${unlockKey}`)
+    .limit(1);
+  
+  if (existing.length > 0) return false;
+  
+  // Spend credits
+  const success = await spendCredits(userId, cost);
+  if (!success) return false;
+  
+  // Create unlock
+  await db.insert(schema.unlocks).values({
+    userId,
+    modelId,
+    unlockType: unlockType as any,
+    unlockKey,
+    creditsCost: cost,
+  });
+  
+  // Add XP
+  await addXP(userId, 25);
+  
+  return true;
+}
+
+// ========== LOOT BOXES ==========
+
+export async function createLootBox(userId: number, boxType: string, cost: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const success = await spendCredits(userId, cost);
+  if (!success) return undefined;
+  
+  const result = await db.insert(schema.lootBoxes).values({
+    userId,
+    boxType: boxType as any,
+    cost,
+  });
+  
+  return result[0];
+}
+
+export async function openLootBox(boxId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const box = await db.select().from(schema.lootBoxes)
+    .where(sql`${schema.lootBoxes.id} = ${boxId} AND ${schema.lootBoxes.userId} = ${userId}`)
+    .limit(1);
+  
+  if (box.length === 0 || box[0].isOpened) return undefined;
+  
+  // Generate random rewards
+  const rewards = generateLootBoxRewards(box[0].boxType);
+  
+  await db.update(schema.lootBoxes)
+    .set({
+      isOpened: 1,
+      contents: JSON.stringify(rewards),
+      openedAt: new Date(),
+    })
+    .where(eq(schema.lootBoxes.id, boxId));
+  
+  // Add XP
+  await addXP(userId, 10);
+  
+  // Apply rewards
+  if (rewards.credits) {
+    await addCredits(userId, rewards.credits);
+  }
+  
+  return rewards;
+}
+
+function generateLootBoxRewards(boxType: string) {
+  const rand = Math.random();
+  let rarity: string;
+  
+  if (rand < 0.03) rarity = "legendary";
+  else if (rand < 0.15) rarity = "epic";
+  else if (rand < 0.40) rarity = "rare";
+  else rarity = "common";
+  
+  const rewards: any = { rarity };
+  
+  // Credit rewards based on rarity
+  if (rarity === "legendary") rewards.credits = 500;
+  else if (rarity === "epic") rewards.credits = 200;
+  else if (rarity === "rare") rewards.credits = 50;
+  else rewards.credits = 10;
+  
+  // Random model image unlock
+  rewards.imageUnlock = Math.floor(Math.random() * 5) + 1;
+  
+  return rewards;
+}
+
+// ========== TRANSACTIONS ==========
+
+export async function createTransaction(userId: number, type: string, amount: number, currency: string, paymentMethod?: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.insert(schema.transactions).values({
+    userId,
+    type: type as any,
+    amount,
+    currency,
+    paymentMethod,
+    status: "pending",
+  });
+}
+
+export async function getUserTransactions(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { sql: rawSql } = await import("drizzle-orm");
+  return await db.select().from(schema.transactions)
+    .where(eq(schema.transactions.userId, userId))
+    .orderBy(sql`${schema.transactions.createdAt} DESC`)
+    .limit(limit);
+}
+
+// ========== USER PREFERENCES ==========
+
+export async function getUserPreferences(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(schema.userPreferences).where(eq(schema.userPreferences.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createUserPreferences(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(schema.userPreferences).values({ userId });
+}
+
+export async function updateUserTheme(userId: number, theme: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  const prefs = await getUserPreferences(userId);
+  if (!prefs) {
+    await createUserPreferences(userId);
+  }
+  
+  await db.update(schema.userPreferences)
+    .set({ theme: theme as any })
+    .where(eq(schema.userPreferences.userId, userId));
+}
