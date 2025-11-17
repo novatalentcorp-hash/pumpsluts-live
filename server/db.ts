@@ -938,3 +938,70 @@ export async function getUserActiveUnlocks(userId: number) {
       )
     );
 }
+
+
+// ========== WEB3 WALLET AUTH ==========
+
+export async function upsertWalletUser(walletAddress: string) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot upsert wallet user: database not available");
+    return undefined;
+  }
+
+  try {
+    const normalized = walletAddress.toLowerCase();
+    
+    // Check if user exists
+    const existing = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.walletAddress, normalized))
+      .limit(1);
+
+    if (existing.length > 0) {
+      // Update last signed in
+      await db
+        .update(schema.users)
+        .set({ lastSignedIn: new Date() })
+        .where(eq(schema.users.walletAddress, normalized));
+      
+      return existing[0];
+    }
+
+    // Create new user
+    await db.insert(schema.users).values({
+      walletAddress: normalized,
+      loginMethod: "web3",
+      lastSignedIn: new Date(),
+    });
+
+    const newUser = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.walletAddress, normalized))
+      .limit(1);
+
+    return newUser.length > 0 ? newUser[0] : undefined;
+  } catch (error) {
+    console.error("[Database] Failed to upsert wallet user:", error);
+    throw error;
+  }
+}
+
+export async function getUserByWalletAddress(walletAddress: string) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user: database not available");
+    return undefined;
+  }
+
+  const normalized = walletAddress.toLowerCase();
+  const result = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.walletAddress, normalized))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}

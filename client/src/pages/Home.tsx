@@ -21,6 +21,7 @@ import FloatingPills from "@/components/FloatingPills";
 import { SoundControl } from "@/components/SoundControl";
 import ModelSpotlight from "@/components/ModelSpotlight";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
+import { ConnectWallet } from "@/components/ConnectWallet";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -177,10 +178,13 @@ export default function Home() {
                   </Link>
                 </div>
               ) : (
-                <Button onClick={() => window.location.href = getLoginUrl()} className="neon-glow-pink">
-                  <Rocket className="w-4 h-4 mr-2" />
-                  Launch App
-                </Button>
+                <div className="flex items-center gap-3">
+                  <ConnectWallet />
+                  <Button onClick={() => window.location.href = getLoginUrl()} variant="outline" size="sm">
+                    <Rocket className="w-4 h-4 mr-2" />
+                    Manus Login
+                  </Button>
+                </div>
               )}
             </div>
           </div>

@@ -18,6 +18,45 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    verifyWallet: publicProcedure
+      .input(z.object({
+        address: z.string(),
+        message: z.string(),
+        signature: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { ethers } = await import("ethers");
+        
+        // Verify signature
+        try {
+          const recoveredAddress = ethers.verifyMessage(input.message, input.signature);
+          
+          if (recoveredAddress.toLowerCase() !== input.address.toLowerCase()) {
+            throw new Error("Invalid signature");
+          }
+          
+          // Create or update user with wallet address
+          const db = await import("./db");
+          await db.upsertWalletUser(input.address);
+          
+          // Set session cookie (wallet-based auth)
+          const jwt = await import("jsonwebtoken");
+          const { ENV } = await import("./_core/env");
+          
+          const token = jwt.sign(
+            { walletAddress: input.address },
+            ENV.cookieSecret,
+            { expiresIn: "30d" }
+          );
+          
+          const cookieOptions = getSessionCookieOptions(ctx.req);
+          ctx.res.cookie(COOKIE_NAME, token, cookieOptions);
+          
+          return { success: true, address: input.address };
+        } catch (error: any) {
+          throw new Error(`Signature verification failed: ${error.message}`);
+        }
+      }),
   }),
 
   // Models router

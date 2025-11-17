@@ -89,7 +89,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return;
   }
 
-  const credits = parseInt(creditsAmount, 10);
+  let credits = parseInt(creditsAmount, 10);
+  let isFirstPurchase = false;
 
   try {
     // Add credits to user
@@ -100,6 +101,14 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       .limit(1);
 
     if (existing.length > 0) {
+      // Check if this is first purchase (no previous purchases)
+      if (!existing[0].lastPurchaseAt) {
+        isFirstPurchase = true;
+        const bonus = Math.floor(credits * 0.2); // 20% first-time buyer bonus
+        credits += bonus;
+        console.log('[Webhook] First-time buyer bonus:', bonus, 'credits');
+      }
+
       await db
         .update(creditsTable)
         .set({
@@ -110,6 +119,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         })
         .where(eq(creditsTable.userId, parseInt(userId, 10)));
     } else {
+      // New user - first purchase
+      isFirstPurchase = true;
+      const bonus = Math.floor(credits * 0.2); // 20% first-time buyer bonus
+      credits += bonus;
+      console.log('[Webhook] First-time buyer bonus:', bonus, 'credits');
+
       await db.insert(creditsTable).values({
         userId: parseInt(userId, 10),
         balance: credits,
