@@ -427,3 +427,15 @@ All features implemented:
 - [ ] Add bet history and statistics
 - [ ] Implement jackpot system
 - [ ] Add casino leaderboard (biggest wins)
+
+
+## Model Spotlight Carousel
+- [x] Create ModelSpotlight carousel component
+- [x] Add auto-rotation with 5-second intervals
+- [x] Implement smooth slide transitions
+- [x] Add trending indicators and badges
+- [x] Create navigation dots/arrows
+- [x] Add pause-on-hover functionality
+- [x] Integrate into Act I of homepage
+- [x] Add GSAP animations for carousel
+- [x] Display model stats (views, unlocks, live status)

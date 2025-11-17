@@ -19,6 +19,7 @@ import { BuyCreditsModal } from "@/components/BuyCreditsModal";
 import { ActTitle } from "@/components/ActTitle";
 import FloatingPills from "@/components/FloatingPills";
 import { SoundControl } from "@/components/SoundControl";
+import ModelSpotlight from "@/components/ModelSpotlight";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -262,6 +263,9 @@ export default function Home() {
               </Card>
             ))}
           </div>
+
+          {/* Model Spotlight Carousel */}
+          <ModelSpotlight />
         </div>
       </section>
 
