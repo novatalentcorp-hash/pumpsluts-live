@@ -39,6 +39,14 @@ export const models = mysqlTable("models", {
   baseUnlockCost: int("baseUnlockCost").default(50).notNull(),
   totalViews: int("totalViews").default(0).notNull(),
   totalUnlocks: int("totalUnlocks").default(0).notNull(),
+  instagramHandle: varchar("instagramHandle", { length: 100 }),
+  tiktokHandle: varchar("tiktokHandle", { length: 100 }),
+  chaturbateHandle: varchar("chaturbateHandle", { length: 100 }),
+  onlyfansHandle: varchar("onlyfansHandle", { length: 100 }),
+  fanslyHandle: varchar("fanslyHandle", { length: 100 }),
+  baseUnlockPrice: int("baseUnlockPrice").default(50).notNull(),
+  currentUnlockPrice: int("currentUnlockPrice").default(50).notNull(),
+  priceMultiplier: int("priceMultiplier").default(110).notNull(),
   isLive: int("isLive").default(0).notNull(), // 0 or 1 for boolean
   liveStreamUrl: text("liveStreamUrl"),
   socialLinks: text("socialLinks"), // JSON string
@@ -264,3 +272,49 @@ export const casinoStats = mysqlTable("casinoStats", {
 
 export type CasinoStats = typeof casinoStats.$inferSelect;
 export type InsertCasinoStats = typeof casinoStats.$inferInsert;
+
+// Time-gated unlock sessions - tracks 25-minute access windows
+export const unlockSessions = mysqlTable("unlockSessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  modelId: int("modelId").notNull(),
+  unlockType: varchar("unlockType", { length: 50 }).notNull(), // "instagram", "tiktok", etc.
+  expiresAt: timestamp("expiresAt").notNull(), // 25 minutes from unlock
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UnlockSession = typeof unlockSessions.$inferSelect;
+export type InsertUnlockSession = typeof unlockSessions.$inferInsert;
+
+// NFT loot boxes - stores NFT content from uploaded files
+export const nftLootBoxes = mysqlTable("nftLootBoxes", {
+  id: int("id").autoincrement().primaryKey(),
+  modelId: int("modelId").notNull(),
+  contentType: mysqlEnum("contentType", ["image", "video", "document"]).notNull(),
+  contentUrl: text("contentUrl").notNull(),
+  rarity: mysqlEnum("rarity", ["common", "rare", "epic", "legendary"]).default("common").notNull(),
+  basePrice: int("basePrice").default(100).notNull(),
+  currentPrice: int("currentPrice").default(100).notNull(),
+  priceMultiplier: int("priceMultiplier").default(105).notNull(), // 105 = 1.05x per purchase
+  totalMinted: int("totalMinted").default(0).notNull(),
+  maxSupply: int("maxSupply").default(1000).notNull(),
+  metadata: text("metadata"), // JSON with additional NFT data
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type NftLootBox = typeof nftLootBoxes.$inferSelect;
+export type InsertNftLootBox = typeof nftLootBoxes.$inferInsert;
+
+// User NFT collection - tracks which NFTs users own
+export const userNfts = mysqlTable("userNfts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  nftId: int("nftId").notNull(),
+  purchasePrice: int("purchasePrice").notNull(),
+  mintNumber: int("mintNumber").notNull(), // e.g., #42 of 1000
+  acquiredAt: timestamp("acquiredAt").defaultNow().notNull(),
+});
+
+export type UserNft = typeof userNfts.$inferSelect;
+export type InsertUserNft = typeof userNfts.$inferInsert;

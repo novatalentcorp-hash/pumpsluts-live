@@ -439,3 +439,57 @@ All features implemented:
 - [x] Integrate into Act I of homepage
 - [x] Add GSAP animations for carousel
 - [x] Display model stats (views, unlocks, live status)
+
+
+## Bonding Curve & Time-Gated System
+- [x] Extract and organize uploaded content from ZIP
+- [x] Add all model Instagram/TikTok handles to database
+- [x] Implement bonding curve pricing (price increases with each purchase)
+- [x] Add 25-minute time-gated access system
+- [ ] Create session timer that re-locks handles after 25min
+- [ ] Add dynamic pricing display showing current price
+- [ ] Show "X users unlocked" counter to drive FOMO
+- [ ] Add price history chart for each handle
+
+## NFT Loot Box System
+- [ ] Create NFT loot boxes from uploaded content
+- [ ] Implement rarity tiers for NFT content
+- [ ] Add bonding curve pricing for loot boxes (per model)
+- [ ] Create NFT minting system
+- [ ] Add NFT gallery/collection page
+- [ ] Implement random bonus unlocks in loot boxes
+- [ ] Add NFT trading/marketplace functionality
+- [ ] Create limited edition NFT drops
+
+## Addiction Psychology & Gamification
+- [ ] Implement variable reward schedules
+- [ ] Add near-miss mechanics in loot boxes
+- [ ] Create daily login streaks with escalating rewards
+- [ ] Add FOMO timers and limited-time offers
+- [ ] Implement social proof (show other users' activities)
+- [ ] Add progress bars and completion mechanics
+- [ ] Create urgency with countdown timers
+- [ ] Implement loss aversion mechanics
+- [ ] Add sunk cost fallacy triggers
+- [ ] Create endowment effect with free trials
+
+## Whitepaper & Documentation
+- [ ] Write executive summary
+- [ ] Document tokenomics and revenue model
+- [ ] Create financial projections (3-year)
+- [ ] Document bonding curve mathematics
+- [ ] Explain NFT utility and value proposition
+- [ ] Add market analysis and TAM/SAM/SOM
+- [ ] Document platform architecture
+- [ ] Create investor pitch deck
+- [ ] Add legal disclaimers and compliance
+
+## GitHub Deployment
+- [ ] Initialize Git repository
+- [ ] Create comprehensive README.md
+- [ ] Add .gitignore for sensitive files
+- [ ] Document environment variables
+- [ ] Create deployment guide
+- [ ] Push code to GitHub
+- [ ] Add LICENSE file
+- [ ] Create CONTRIBUTING.md
