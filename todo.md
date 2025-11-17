@@ -309,3 +309,23 @@
 - [x] Update all branding from PUMPSLUTS.com to PUMPSLUTS.LIVE
 - [x] Update HTML title and meta tags
 - [x] Update footer and all copy references
+
+## Cinematic Narrative Homepage
+- [ ] Restructure homepage into three acts (Discovery, Connection, Unlock)
+- [ ] Add Act I: Discovery - Hero section with floating pills and exploration
+- [ ] Add Act II: Connection - Model showcase with interactive cards
+- [ ] Add Act III: Unlock - Loot boxes and premium content reveal
+- [ ] Create smooth scene transitions between acts
+- [ ] Add act title cards with fade-in animations
+- [ ] Implement scroll-triggered act reveals
+- [ ] Add cinematic pacing with timed animations
+
+- [x] Restructure homepage into three acts (Discovery, Connection, Unlock)
+- [x] Add Act I: Discovery - Hero section with floating pills and exploration
+- [x] Add Act II: Connection - Model showcase with interactive cards
+- [x] Add Act III: Unlock - Loot boxes and premium content reveal
+- [x] Create smooth scene transitions between acts
+- [x] Add act title cards with fade-in animations
+- [x] Implement scroll-triggered act reveals
+- [x] Add cinematic pacing with timed animations
+- [x] Integrate FloatingPills 3D component
