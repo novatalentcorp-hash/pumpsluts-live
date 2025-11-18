@@ -648,6 +648,50 @@ export const appRouter = router({
       return await db.getCasinoLeaderboard(10);
     }),
   }),
+
+  // Admin router
+  admin: router({
+    cloneToken: protectedProcedure
+      .input(z.object({ contractAddress: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        // Check admin role
+        if (ctx.user.role !== 'admin') {
+          throw new Error('Admin access required');
+        }
+
+        const { cloneTokenToModel } = await import('./pumpfun-clone');
+        const { getDb } = await import('./db');
+        const { models } = await import('../drizzle/schema');
+
+        // Fetch token metadata and create model
+        const modelData = await cloneTokenToModel(input.contractAddress);
+
+        // Insert into database
+        const db = await getDb();
+        if (!db) throw new Error('Database not available');
+
+        await db.insert(models).values({
+          name: modelData.name,
+          displayName: modelData.name,
+          slug: modelData.slug,
+          bio: modelData.bio,
+          profileImage: modelData.profileImage,
+          coverImage: modelData.coverImage,
+          instagramHandle: modelData.instagramHandle,
+          tiktokHandle: modelData.tiktokHandle,
+          chaturbateHandle: modelData.chaturbateHandle,
+          onlyfansHandle: modelData.onlyfansHandle,
+          fanslyHandle: modelData.fanslyHandle,
+          tokenContract: modelData.tokenContract,
+          tokenSymbol: modelData.tokenSymbol,
+          tokenPrice: modelData.tokenPrice || 0,
+          tokenHolders: modelData.tokenHolders || 0,
+          tokenSupply: modelData.tokenSupply || 0,
+        });
+
+        return modelData;
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

@@ -14,6 +14,7 @@ import NFTCollection from "./pages/NFTCollection";
 import AdminDashboard from "./pages/AdminDashboard";
 import NFTDetail from "./pages/NFTDetail";
 import Profile from "./pages/Profile";
+import PumpfunClone from "./pages/PumpfunClone";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/nft/:id" component={NFTDetail} />
       <Route path="/profile" component={Profile} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/admin/pumpfun-clone" component={PumpfunClone} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/referrals" component={Referrals} />
       <Route path="/casino" component={Casino} />

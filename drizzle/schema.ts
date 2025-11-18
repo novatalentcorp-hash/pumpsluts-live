@@ -52,6 +52,12 @@ export const models = mysqlTable("models", {
   isLive: int("isLive").default(0).notNull(), // 0 or 1 for boolean
   liveStreamUrl: text("liveStreamUrl"),
   socialLinks: text("socialLinks"), // JSON string
+  tokenContract: varchar("tokenContract", { length: 100 }),
+  tokenSymbol: varchar("tokenSymbol", { length: 20 }),
+  tokenPrice: int("tokenPrice").default(0),
+  tokenHolders: int("tokenHolders").default(0),
+  tokenSupply: int("tokenSupply").default(0),
+  tokenLastSync: timestamp("tokenLastSync"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
