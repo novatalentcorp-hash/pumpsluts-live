@@ -156,6 +156,31 @@ export const dailyLogins = mysqlTable("dailyLogins", {
 export type DailyLogin = typeof dailyLogins.$inferSelect;
 export type InsertDailyLogin = typeof dailyLogins.$inferInsert;
 
+// Achievements table - defines all achievements
+export const achievements = mysqlTable("achievements", {
+  id: varchar("id", { length: 100 }).primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description").notNull(),
+  icon: varchar("icon", { length: 10 }).notNull(),
+  rarity: mysqlEnum("rarity", ["common", "rare", "epic", "legendary"]).notNull(),
+  category: mysqlEnum("category", ["social", "spending", "collection", "activity", "special"]).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Achievement = typeof achievements.$inferSelect;
+export type InsertAchievement = typeof achievements.$inferInsert;
+
+// User achievements table - tracks which achievements users have unlocked
+export const userAchievements = mysqlTable("userAchievements", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  achievementId: varchar("achievementId", { length: 100 }).notNull(),
+  unlockedAt: timestamp("unlockedAt").defaultNow().notNull(),
+});
+
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type InsertUserAchievement = typeof userAchievements.$inferInsert;
+
 // Stream watching sessions table
 export const watchSessions = mysqlTable("watchSessions", {
   id: int("id").autoincrement().primaryKey(),

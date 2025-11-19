@@ -24,6 +24,9 @@ import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { ConnectWallet } from "@/components/ConnectWallet";
 import Leaderboard from "@/components/Leaderboard";
 import DailyRewardModal from "@/components/DailyRewardModal";
+import KawaiiMascot from "@/components/KawaiiMascot";
+import FloatingStickers from "@/components/FloatingStickers";
+import ConfettiExplosion from "@/components/ConfettiExplosion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -48,6 +51,7 @@ export default function Home() {
   });
   const [showBuyCredits, setShowBuyCredits] = useState(false);
   const [showDailyReward, setShowDailyReward] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   // Show daily reward modal on login
   useEffect(() => {
@@ -124,6 +128,9 @@ export default function Home() {
       <RippleEffect />
       <BuyCreditsModal open={showBuyCredits} onOpenChange={setShowBuyCredits} />
       <DailyRewardModal open={showDailyReward} onClose={() => setShowDailyReward(false)} />
+      <FloatingStickers />
+      <KawaiiMascot mood="happy" message="Welcome to PumpSluts! 🎀" />
+      <ConfettiExplosion trigger={showConfetti} onComplete={() => setShowConfetti(false)} />
       
       {/* Navigation Header */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50">

@@ -71,6 +71,13 @@
       "when": 1763526353454,
       "tag": "0009_sturdy_vertigo",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1763527621686,
+      "tag": "0010_smart_darkstar",
+      "breakpoints": true
     }
   ]
 }
