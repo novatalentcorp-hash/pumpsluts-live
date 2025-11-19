@@ -20,8 +20,8 @@ export async function getDb() {
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
+  if (!user.googleId && !user.walletAddress) {
+    throw new Error("User googleId or walletAddress is required for upsert");
   }
 
   const db = await getDb();
@@ -31,9 +31,14 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 
   try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
+    const values: InsertUser = {};
+    
+    if (user.googleId) {
+      values.googleId = user.googleId;
+    }
+    if (user.walletAddress) {
+      values.walletAddress = user.walletAddress;
+    }
     const updateSet: Record<string, unknown> = {};
 
     const textFields = ["name", "email", "loginMethod"] as const;
@@ -56,7 +61,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     if (user.role !== undefined) {
       values.role = user.role;
       updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
+    } else if (user.role === 'admin') {
       values.role = 'admin';
       updateSet.role = 'admin';
     }
@@ -78,14 +83,31 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 }
 
-export async function getUserByOpenId(openId: string) {
+export async function getUserByGoogleId(googleId: string) {
   const db = await getDb();
   if (!db) {
     console.warn("[Database] Cannot get user: database not available");
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db.select().from(users).where(eq(users.googleId, googleId)).limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserByWalletAddress(walletAddress: string) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user: database not available");
+    return undefined;
+  }
+
+  const normalized = walletAddress.toLowerCase();
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.walletAddress, normalized))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
@@ -987,23 +1009,6 @@ export async function upsertWalletUser(walletAddress: string) {
     console.error("[Database] Failed to upsert wallet user:", error);
     throw error;
   }
-}
-
-export async function getUserByWalletAddress(walletAddress: string) {
-  const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
-  const normalized = walletAddress.toLowerCase();
-  const result = await db
-    .select()
-    .from(schema.users)
-    .where(eq(schema.users.walletAddress, normalized))
-    .limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
 }
 
 

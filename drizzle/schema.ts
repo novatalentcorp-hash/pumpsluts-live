@@ -11,8 +11,8 @@ export const users = mysqlTable("users", {
    * Use this for relations between tables.
    */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
-  openId: varchar("openId", { length: 64 }).unique(),
+  /** Google OAuth identifier */
+  googleId: varchar("googleId", { length: 255 }).unique(),
   /** Web3 wallet address for wallet-based authentication */
   walletAddress: varchar("walletAddress", { length: 42 }).unique(),
   name: text("name"),
@@ -180,6 +180,19 @@ export const userAchievements = mysqlTable("userAchievements", {
 
 export type UserAchievement = typeof userAchievements.$inferSelect;
 export type InsertUserAchievement = typeof userAchievements.$inferInsert;
+
+// IP sessions table - tracks anonymous users by IP address
+export const ipSessions = mysqlTable("ipSessions", {
+  id: int("id").autoincrement().primaryKey(),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(), // IPv6 max length
+  sessionData: text("sessionData"), // JSON string for session state
+  lastActivity: timestamp("lastActivity").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+});
+
+export type IpSession = typeof ipSessions.$inferSelect;
+export type InsertIpSession = typeof ipSessions.$inferInsert;
 
 // Stream watching sessions table
 export const watchSessions = mysqlTable("watchSessions", {

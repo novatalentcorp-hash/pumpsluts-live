@@ -890,3 +890,23 @@ All features implemented:
 - [ ] Image optimization
 - [ ] CDN integration
 - [ ] Rate limiting
+
+
+## Authentication System Replacement
+- [ ] Remove Manus OAuth dependencies from server
+- [ ] Remove Manus OAuth environment variables
+- [ ] Update users table schema to remove openId field
+- [ ] Install Google OAuth dependencies (passport, passport-google-oauth20)
+- [ ] Configure Google OAuth strategy with Passport.js
+- [ ] Create Google OAuth callback route
+- [ ] Update Web3 wallet auth to be primary login method
+- [ ] Add IP-based session tracking for anonymous users
+- [ ] Create IP session middleware
+- [ ] Store IP sessions in database with expiry
+- [ ] Update useAuth hook to support multiple auth methods
+- [ ] Update login UI to show Google + Web3 options
+- [ ] Remove Manus login references from frontend
+- [ ] Test Google OAuth flow
+- [ ] Test Web3 wallet login flow
+- [ ] Test IP-based anonymous browsing
+- [ ] Update all protected routes to work with new auth
