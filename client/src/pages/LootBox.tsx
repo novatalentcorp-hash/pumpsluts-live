@@ -1,7 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getLoginUrl } from "@/const";
+import { openAuthDialog } from "@/lib/openAuthDialog";
 import { trpc } from "@/lib/trpc";
 import { Sparkles, Zap, Crown, ArrowLeft, Gift } from "lucide-react";
 import { Link } from "wouter";
@@ -15,6 +15,12 @@ export default function LootBox() {
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
     enabled: isAuthenticated,
   });
+  const { data: wallet } = trpc.credits.getWallet.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+  const basicPrice = trpc.lootbox.getPrice.useQuery({ boxType: "basic" });
+  const premiumPrice = trpc.lootbox.getPrice.useQuery({ boxType: "premium" });
+  const legendaryPrice = trpc.lootbox.getPrice.useQuery({ boxType: "legendary" });
 
   const [isOpening, setIsOpening] = useState(false);
   const [rewards, setRewards] = useState<any>(null);
@@ -57,15 +63,32 @@ export default function LootBox() {
     },
   ];
 
-  const handlePurchaseAndOpen = async (boxType: "basic" | "premium" | "legendary", cost: number) => {
-    if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
-      return;
-    }
+  const creditsBalance = credits?.balance ?? 0;
+  const slutsBalance = wallet?.tokens?.slutsBalance ?? 0;
 
-    if ((credits?.balance || 0) < cost) {
-      toast.error("Insufficient credits!");
-      return;
+  const handlePurchaseAndOpen = async (
+    boxType: "basic" | "premium" | "legendary",
+    priceCredits: number,
+    priceSluts: number,
+    currency: "credits" | "sluts"
+  ) => {
+      if (!isAuthenticated) {
+        openAuthDialog();
+        return;
+      }
+
+    const targetPrice = currency === "sluts" ? priceSluts : priceCredits;
+
+    if (currency === "sluts") {
+      if (slutsBalance < targetPrice) {
+        toast.error("Insufficient $SLUTS!");
+        return;
+      }
+    } else {
+      if (creditsBalance < targetPrice) {
+        toast.error("Insufficient credits!");
+        return;
+      }
     }
 
     try {
@@ -77,7 +100,7 @@ export default function LootBox() {
       play('purchase');
 
       // Purchase the box
-      const purchaseResult = await purchaseLootBox.mutateAsync({ boxType });
+      const purchaseResult = await purchaseLootBox.mutateAsync({ boxType, currency });
       
       // Play spinning sound
       play('boxSpin');
@@ -106,7 +129,8 @@ export default function LootBox() {
       
       // Invalidate queries to update balances
       trpcUtils.credits.getBalance.invalidate();
-      trpcUtils.xp.getMyXP.invalidate();
+        trpcUtils.xp.getMyXP.invalidate();
+        trpcUtils.credits.getWallet.invalidate();
 
       toast.success("🎉 Loot box opened!");
     } catch (error: any) {
@@ -258,57 +282,97 @@ export default function LootBox() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            {boxes.map((box) => {
-              const Icon = box.icon;
-              const canAfford = (credits?.balance || 0) >= box.cost;
-
-              return (
-                <Card 
-                  key={box.type}
-                  className={`glass p-6 hover-lift ${!canAfford ? 'opacity-50' : ''}`}
-                >
-                  <div className="text-center mb-6">
-                    <div className={`inline-block p-6 rounded-2xl bg-gradient-neon mb-4 ${box.glow}`}>
-                      <Icon className={`w-16 h-16 ${box.color}`} />
-                    </div>
-                    <h3 className="text-2xl font-black mb-2">{box.name}</h3>
-                    <p className="text-sm text-muted-foreground mb-4">{box.description}</p>
-                    <div className="text-4xl font-black text-neon-cyan mb-2">
-                      {box.cost} Credits
-                    </div>
-                  </div>
-
-                  <div className="glass p-4 rounded-lg mb-6">
-                    <div className="text-xs text-muted-foreground mb-2 uppercase font-bold">
-                      Drop Rates
-                    </div>
-                    <div className="text-xs">
-                      {box.chances}
-                    </div>
-                  </div>
-
-                  <Button
-                    className={`w-full ${box.glow}`}
-                    size="lg"
-                    onClick={() => handlePurchaseAndOpen(box.type, box.cost)}
-                    disabled={!canAfford || isOpening}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+              {boxes.map((box) => {
+                const Icon = box.icon;
+                const pricing =
+                  box.type === "basic"
+                    ? basicPrice.data
+                    : box.type === "premium"
+                    ? premiumPrice.data
+                    : legendaryPrice.data;
+                const currentPrice = pricing?.currentPrice ?? box.cost;
+                const slutsPrice = pricing?.slutsPrice ?? currentPrice;
+                const nextPrice = pricing?.nextPrice;
+                const canAffordCredits = creditsBalance >= currentPrice;
+                const canAffordSluts = slutsBalance >= slutsPrice;
+  
+                return (
+                  <Card 
+                    key={box.type}
+                    className={`glass p-6 hover-lift`}
                   >
-                    {isOpening ? (
-                      "Opening..."
-                    ) : !canAfford ? (
-                      "Insufficient Credits"
-                    ) : (
-                      <>
-                        <Sparkles className="w-5 h-5 mr-2" />
-                        Open Box
-                      </>
-                    )}
-                  </Button>
-                </Card>
-              );
-            })}
-          </div>
+                    <div className="text-center mb-6">
+                      <div className={`inline-block p-6 rounded-2xl bg-gradient-neon mb-4 ${box.glow}`}>
+                        <Icon className={`w-16 h-16 ${box.color}`} />
+                      </div>
+                      <h3 className="text-2xl font-black mb-2">{box.name}</h3>
+                      <p className="text-sm text-muted-foreground mb-2">{box.description}</p>
+                      <div className="text-3xl font-black text-neon-cyan">
+                        {currentPrice} Credits
+                      </div>
+                      <div className="text-sm text-neon-pink">
+                        {slutsPrice} $SLUTS with whale discount
+                      </div>
+                      {nextPrice && (
+                        <div className="text-xs text-muted-foreground mt-1">
+                          Next price: {nextPrice} credits
+                        </div>
+                      )}
+                    </div>
+  
+                    <div className="glass p-4 rounded-lg mb-4">
+                      <div className="text-xs text-muted-foreground mb-2 uppercase font-bold">
+                        Drop Rates
+                      </div>
+                      <div className="text-xs">
+                        {box.chances}
+                      </div>
+                    </div>
+  
+                    <div className="space-y-3">
+                      <Button
+                        className={`w-full ${box.glow}`}
+                        size="lg"
+                        onClick={() => handlePurchaseAndOpen(box.type, currentPrice, slutsPrice, "credits")}
+                        disabled={!canAffordCredits || isOpening || purchaseLootBox.isPending}
+                      >
+                        {purchaseLootBox.isPending ? (
+                          "Opening..."
+                        ) : !canAffordCredits ? (
+                          "Insufficient Credits"
+                        ) : (
+                          <>
+                            <Sparkles className="w-5 h-5 mr-2" />
+                            Open with Credits
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        size="lg"
+                        onClick={() => handlePurchaseAndOpen(box.type, currentPrice, slutsPrice, "sluts")}
+                        disabled={!isAuthenticated || !canAffordSluts || isOpening || purchaseLootBox.isPending}
+                      >
+                        {purchaseLootBox.isPending ? (
+                          "Processing..."
+                        ) : !isAuthenticated ? (
+                          "Login for $SLUTS"
+                        ) : !canAffordSluts ? (
+                          "Insufficient $SLUTS"
+                        ) : (
+                          <>
+                            <Crown className="w-5 h-5 mr-2" />
+                            Open with $SLUTS
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
 
           {/* Info Section */}
           <Card className="glass p-8">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
+import { openAuthDialog } from "@/lib/openAuthDialog";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,10 +32,10 @@ export default function Casino() {
   const utils = trpc.useUtils();
 
   const playCoinFlip = async () => {
-    if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
-      return;
-    }
+      if (!isAuthenticated) {
+        openAuthDialog();
+        return;
+      }
 
     setIsPlaying(true);
     sounds.play("purchase");
@@ -70,10 +70,10 @@ export default function Casino() {
   };
 
   const playDice = async () => {
-    if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
-      return;
-    }
+      if (!isAuthenticated) {
+        openAuthDialog();
+        return;
+      }
 
     setIsPlaying(true);
     sounds.play("purchase");
@@ -106,10 +106,10 @@ export default function Casino() {
   };
 
   const playSlots = async () => {
-    if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
-      return;
-    }
+      if (!isAuthenticated) {
+        openAuthDialog();
+        return;
+      }
 
     setIsPlaying(true);
     sounds.play("purchase");

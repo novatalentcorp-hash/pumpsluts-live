@@ -6,8 +6,9 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import { PriceHistoryChart } from "@/components/PriceHistoryChart";
+import { openAuthDialog } from "@/lib/openAuthDialog";
+import { getSlutsPrice } from "@shared/sluts";
 
 interface BondingCurveUnlockProps {
   modelId: number;
@@ -26,24 +27,46 @@ export function BondingCurveUnlock({
   isUnlocked: initialUnlocked,
   sessionExpiresAt: initialExpiry,
 }: BondingCurveUnlockProps) {
-  const { user, isAuthenticated } = useAuth();
+    const { user, isAuthenticated } = useAuth();
   const { play } = useSoundEffects();
   const trpcUtils = trpc.useUtils();
   
-  const [isUnlocked, setIsUnlocked] = useState(initialUnlocked);
+    const [currency, setCurrency] = useState<"credits" | "sluts">("credits");
+    const [isUnlocked, setIsUnlocked] = useState(initialUnlocked);
   const [sessionExpiresAt, setSessionExpiresAt] = useState(initialExpiry);
   const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
   
   // Fetch bonding curve data
-  const { data: bondingData } = trpc.unlocks.getBondingCurvePrice.useQuery({
-    modelId,
-    tier,
-  });
-  
-  // Fetch user credits
-  const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
-    enabled: isAuthenticated,
-  });
+    const { data: bondingData } = trpc.unlocks.getBondingCurvePrice.useQuery({
+      modelId,
+      tier,
+    });
+    
+    // Fetch user currencies
+    const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
+      enabled: isAuthenticated,
+    });
+    const { data: wallet } = trpc.credits.getWallet.useQuery(undefined, {
+      enabled: isAuthenticated,
+    });
+
+    const creditsBalance = credits?.balance ?? 0;
+    const slutsBalance = wallet?.tokens?.slutsBalance ?? 0;
+    const currentPrice = bondingData?.currentPrice ?? 0;
+    const baseSlutsPrice = bondingData ? (bondingData as any).slutsPrice ?? getSlutsPrice(currentPrice, slutsBalance) : 0;
+    const activePrice = currency === "sluts" ? baseSlutsPrice : currentPrice;
+    const extendBasePrice = Math.floor(currentPrice * 0.5);
+    const extendSlutsPrice = getSlutsPrice(extendBasePrice, slutsBalance);
+    const activeExtendPrice = currency === "sluts" ? extendSlutsPrice : extendBasePrice;
+    const canAfford = currency === "sluts" ? slutsBalance >= baseSlutsPrice : creditsBalance >= currentPrice;
+    const canExtend = currency === "sluts" ? slutsBalance >= activeExtendPrice : creditsBalance >= extendBasePrice;
+    const canUseSluts = slutsBalance > 0;
+
+    useEffect(() => {
+      if (!canUseSluts && currency === "sluts") {
+        setCurrency("credits");
+      }
+    }, [canUseSluts, currency]);
   
   // Purchase unlock mutation
   const purchaseUnlock = trpc.unlocks.purchaseBondingCurveUnlock.useMutation({
@@ -54,6 +77,7 @@ export function BondingCurveUnlock({
       setSessionExpiresAt(data.expiresAt);
       trpcUtils.unlocks.getBondingCurvePrice.invalidate();
       trpcUtils.credits.getBalance.invalidate();
+        trpcUtils.credits.getWallet.invalidate();
     },
     onError: (error) => {
       play('error');
@@ -68,6 +92,7 @@ export function BondingCurveUnlock({
       toast.success("⏰ Session extended for 25 minutes!");
       setSessionExpiresAt(data.expiresAt);
       trpcUtils.credits.getBalance.invalidate();
+        trpcUtils.credits.getWallet.invalidate();
     },
     onError: (error) => {
       play('error');
@@ -102,40 +127,53 @@ export function BondingCurveUnlock({
     return () => clearInterval(interval);
   }, [sessionExpiresAt, tier, play]);
   
-  const handlePurchase = () => {
-    if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
-      return;
-    }
+    const handlePurchase = () => {
+      if (!isAuthenticated) {
+        openAuthDialog();
+        return;
+      }
+      if (!bondingData) return;
+      
+      if (currency === "sluts") {
+        if (slutsBalance < baseSlutsPrice) {
+          toast.error("Insufficient $SLUTS balance!");
+          return;
+        }
+      } else {
+        if (creditsBalance < currentPrice) {
+          toast.error("Insufficient credits! Purchase more to unlock.");
+          return;
+        }
+      }
+      
+      purchaseUnlock.mutate({
+        modelId,
+        tier,
+        currency,
+      });
+    };
     
-    if (!bondingData) return;
-    
-    if ((credits?.balance || 0) < bondingData.currentPrice) {
-      toast.error("Insufficient credits! Purchase more to unlock.");
-      return;
-    }
-    
-    purchaseUnlock.mutate({
-      modelId,
-      tier,
-    });
-  };
-  
-  const handleExtend = () => {
-    if (!bondingData) return;
-    
-    const extendPrice = Math.floor(bondingData.currentPrice * 0.5); // 50% discount
-    
-    if ((credits?.balance || 0) < extendPrice) {
-      toast.error("Insufficient credits to extend session!");
-      return;
-    }
-    
-    extendSession.mutate({
-      modelId,
-      tier,
-    });
-  };
+    const handleExtend = () => {
+      if (!bondingData) return;
+      
+      if (currency === "sluts") {
+        if (slutsBalance < activeExtendPrice) {
+          toast.error("Insufficient $SLUTS to extend session!");
+          return;
+        }
+      } else {
+        if (creditsBalance < extendBasePrice) {
+          toast.error("Insufficient credits to extend session!");
+          return;
+        }
+      }
+      
+      extendSession.mutate({
+        modelId,
+        tier,
+        currency,
+      });
+    };
   
   const formatTime = (ms: number) => {
     const minutes = Math.floor(ms / 60000);
@@ -200,7 +238,43 @@ export function BondingCurveUnlock({
         )}
       </div>
       
-      {/* Unlocked State */}
+        {isAuthenticated && (
+          <div className="mb-4 space-y-3">
+            <div className="flex gap-2">
+              <Button
+                variant={currency === "credits" ? "default" : "outline"}
+                size="sm"
+                className="flex-1"
+                onClick={() => setCurrency("credits")}
+                disabled={purchaseUnlock.isPending || extendSession.isPending}
+              >
+                Credits
+              </Button>
+              <Button
+                variant={currency === "sluts" ? "default" : "outline"}
+                size="sm"
+                className="flex-1"
+                onClick={() => setCurrency("sluts")}
+                disabled={!canUseSluts || purchaseUnlock.isPending || extendSession.isPending}
+              >
+                $SLUTS
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="bg-muted/40 rounded-lg p-3">
+                <p className="text-muted-foreground text-xs uppercase">Credits</p>
+                <p className="font-bold text-lg">{creditsBalance.toLocaleString()}</p>
+              </div>
+              <div className="bg-muted/40 rounded-lg p-3">
+                <p className="text-muted-foreground text-xs uppercase">$SLUTS</p>
+                <p className="font-bold text-lg">{slutsBalance.toLocaleString()}</p>
+                <p className="text-[11px] text-muted-foreground">{wallet?.tierLabel ?? "Rookie Tier"}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      
+        {/* Unlocked State */}
       {isUnlocked && timeRemaining !== null ? (
         <div className="space-y-4">
           {/* Countdown Timer */}
@@ -247,10 +321,10 @@ export function BondingCurveUnlock({
               <Button
                 className="w-full neon-glow-yellow"
                 onClick={handleExtend}
-                disabled={extendSession.isPending || (credits?.balance || 0) < extendPrice}
+                  disabled={extendSession.isPending || (isAuthenticated && !canExtend)}
               >
                 <Clock className="w-4 h-4 mr-2" />
-                Extend for {extendPrice} Credits (50% OFF)
+                  Extend for {activeExtendPrice} {currency === "sluts" ? "$SLUTS" : "Credits"} (50% OFF)
               </Button>
             </div>
           )}
@@ -281,17 +355,25 @@ export function BondingCurveUnlock({
             </div>
           </div>
           
-          {/* Current Price Display */}
-          <div className="bg-gradient-neon p-6 rounded-lg text-center">
-            <div className="text-sm text-muted-foreground mb-2">CURRENT PRICE</div>
-            <div className="text-5xl font-black text-neon-cyan mb-2">
-              {bondingData.currentPrice}
-              <span className="text-2xl ml-2">CREDITS</span>
+            {/* Current Price Display */}
+            <div className="bg-gradient-neon p-6 rounded-lg text-center space-y-2">
+              <div className="text-sm text-muted-foreground">CURRENT PRICE</div>
+              <div className="text-5xl font-black text-neon-cyan">
+                {activePrice}
+                <span className="text-2xl ml-2">
+                  {currency === "sluts" ? "$SLUTS" : "Credits"}
+                </span>
+              </div>
+              {currency === "sluts" ? (
+                <div className="text-sm text-neon-pink font-semibold">
+                  Whale discount active ({wallet?.tierLabel ?? "Rookie Tier"})
+                </div>
+              ) : (
+                <div className="text-sm text-muted-foreground">
+                  ≈ ${(bondingData.currentPrice / 100).toFixed(2)} USD
+                </div>
+              )}
             </div>
-            <div className="text-sm text-muted-foreground">
-              ≈ ${(bondingData.currentPrice / 100).toFixed(2)} USD
-            </div>
-          </div>
           
           {/* Price Increase Warning */}
           <div className="bg-red-500/10 border border-red-500/50 p-3 rounded-lg">
@@ -323,21 +405,23 @@ export function BondingCurveUnlock({
           <Button
             className="w-full neon-glow-pink text-lg py-6"
             onClick={handlePurchase}
-            disabled={purchaseUnlock.isPending || (isAuthenticated && (credits?.balance || 0) < bondingData.currentPrice)}
+              disabled={purchaseUnlock.isPending || (isAuthenticated && !canAfford)}
           >
             {purchaseUnlock.isPending ? (
               "Unlocking..."
             ) : (
               <>
                 <Sparkles className="w-5 h-5 mr-2" />
-                Unlock for {bondingData.currentPrice} Credits (25 min)
+                  Unlock for {activePrice} {currency === "sluts" ? "$SLUTS" : "Credits"} (25 min)
               </>
             )}
           </Button>
           
-          {isAuthenticated && (credits?.balance || 0) < bondingData.currentPrice && (
+            {isAuthenticated && !canAfford && (
             <div className="text-center text-sm text-red-500">
-              Insufficient credits. You have {credits?.balance || 0}, need {bondingData.currentPrice}.
+                {currency === "sluts"
+                  ? `Insufficient $SLUTS. You have ${slutsBalance.toLocaleString()}, need ${baseSlutsPrice.toLocaleString()}.`
+                  : `Insufficient credits. You have ${creditsBalance.toLocaleString()}, need ${currentPrice.toLocaleString()}.`}
             </div>
           )}
         </div>

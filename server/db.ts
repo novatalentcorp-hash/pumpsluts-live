@@ -112,6 +112,121 @@ export async function getUserByWalletAddress(walletAddress: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function getUserByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const normalized = email.trim().toLowerCase();
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, normalized))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createEmailUser(email: string, passwordHash: string, name?: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const normalized = email.trim().toLowerCase();
+
+  await db.insert(users).values({
+    email: normalized,
+    passwordHash,
+    name: name || normalized.split("@")[0],
+    loginMethod: "email",
+    lastSignedIn: new Date(),
+  });
+
+  const user = await getUserByEmail(normalized);
+  if (user) {
+    await ensureUserTokenBalance(user.id);
+    await createUserCredits(user.id);
+    await createUserXP(user.id);
+    await createUserPreferences(user.id);
+  }
+  return user;
+}
+
+export async function updateUserPassword(userId: number, passwordHash: string) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(users)
+    .set({
+      passwordHash,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, userId));
+}
+
+export async function createUserSession(
+  userId: number,
+  sessionId: string,
+  ipAddress: string,
+  userAgent: string | undefined,
+  expiresAt: Date
+) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db.insert(schema.userSessions).values({
+    userId,
+    sessionId,
+    ipAddress,
+    userAgent: userAgent ?? null,
+    expiresAt,
+    isActive: 1,
+  });
+}
+
+export async function getSessionById(sessionId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(schema.userSessions)
+    .where(eq(schema.userSessions.sessionId, sessionId))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function touchSession(sessionId: string, ipAddress?: string) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(schema.userSessions)
+    .set({
+      lastSeenAt: new Date(),
+      ipAddress: ipAddress ?? sql`${schema.userSessions.ipAddress}`,
+    })
+    .where(eq(schema.userSessions.sessionId, sessionId));
+}
+
+export async function invalidateSession(sessionId: string) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(schema.userSessions)
+    .set({ isActive: 0 })
+    .where(eq(schema.userSessions.sessionId, sessionId));
+}
+
 // ========== MODELS ==========
 
 export async function getAllModels() {
@@ -140,6 +255,57 @@ export async function updateModelViews(modelId: number) {
   await db.update(schema.models)
     .set({ totalViews: sql`${schema.models.totalViews} + 1` })
     .where(eq(schema.models.id, modelId));
+}
+
+export async function addModelSlutsEarnings(modelId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(schema.models)
+    .set({
+      slutsTreasury: sql`${schema.models.slutsTreasury} + ${amount}`,
+      slutsEarnings: sql`${schema.models.slutsEarnings} + ${amount}`,
+      totalUnlocks: sql`${schema.models.totalUnlocks} + 0`,
+    })
+    .where(eq(schema.models.id, modelId));
+
+  const existing = await db
+    .select()
+    .from(schema.modelTokenStats)
+    .where(eq(schema.modelTokenStats.modelId, modelId))
+    .limit(1);
+
+  if (existing.length === 0) {
+    await db.insert(schema.modelTokenStats).values({
+      modelId,
+      slutsBalance: amount,
+      totalEarnings: amount,
+      topEarnerSince: null,
+    });
+  } else {
+    await db
+      .update(schema.modelTokenStats)
+      .set({
+        slutsBalance: sql`${schema.modelTokenStats.slutsBalance} + ${amount}`,
+        totalEarnings: sql`${schema.modelTokenStats.totalEarnings} + ${amount}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.modelTokenStats.modelId, modelId));
+  }
+}
+
+export async function getModelTokenStats(modelId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db
+    .select()
+    .from(schema.modelTokenStats)
+    .where(eq(schema.modelTokenStats.modelId, modelId))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : null;
 }
 
 // ========== USER CREDITS ==========
@@ -191,6 +357,112 @@ export async function spendCredits(userId: number, amount: number) {
 // Alias for spendCredits
 export const deductCredits = spendCredits;
 
+// ========== USER $SLUTS TOKENS ==========
+
+export async function ensureUserTokenBalance(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+
+  const existing = await db
+    .select()
+    .from(schema.userTokenBalances)
+    .where(eq(schema.userTokenBalances.userId, userId))
+    .limit(1);
+
+  if (existing.length === 0) {
+    await db.insert(schema.userTokenBalances).values({
+      userId,
+      slutsBalance: 0,
+      stakedBalance: 0,
+    });
+  }
+}
+
+export async function getUserTokenBalance(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  await ensureUserTokenBalance(userId);
+
+  const result = await db
+    .select()
+    .from(schema.userTokenBalances)
+    .where(eq(schema.userTokenBalances.userId, userId))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function addSlutsTokens(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+
+  await ensureUserTokenBalance(userId);
+
+  await db
+    .update(schema.userTokenBalances)
+    .set({
+      slutsBalance: sql`${schema.userTokenBalances.slutsBalance} + ${amount}`,
+      lifetimeEarned: sql`${schema.userTokenBalances.lifetimeEarned} + ${amount}`,
+      lastUpdated: new Date(),
+    })
+    .where(eq(schema.userTokenBalances.userId, userId));
+}
+
+export async function spendSlutsTokens(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return false;
+
+  await ensureUserTokenBalance(userId);
+  const balance = await getUserTokenBalance(userId);
+  if (!balance || balance.slutsBalance < amount) return false;
+
+  await db
+    .update(schema.userTokenBalances)
+    .set({
+      slutsBalance: sql`${schema.userTokenBalances.slutsBalance} - ${amount}`,
+      lifetimeSpent: sql`${schema.userTokenBalances.lifetimeSpent} + ${amount}`,
+      lastUpdated: new Date(),
+    })
+    .where(eq(schema.userTokenBalances.userId, userId));
+
+  return true;
+}
+
+export async function lockSlutsTokens(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return false;
+
+  const success = await spendSlutsTokens(userId, amount);
+  if (!success) return false;
+
+  await db
+    .update(schema.userTokenBalances)
+    .set({
+      stakedBalance: sql`${schema.userTokenBalances.stakedBalance} + ${amount}`,
+      lastUpdated: new Date(),
+    })
+    .where(eq(schema.userTokenBalances.userId, userId));
+
+  return true;
+}
+
+export async function releaseStakedTokens(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+
+  await ensureUserTokenBalance(userId);
+
+  await db
+    .update(schema.userTokenBalances)
+    .set({
+      stakedBalance: sql`${schema.userTokenBalances.stakedBalance} - ${amount}`,
+      slutsBalance: sql`${schema.userTokenBalances.slutsBalance} + ${amount}`,
+      lastUpdated: new Date(),
+    })
+    .where(eq(schema.userTokenBalances.userId, userId));
+}
+
 // ========== USER XP ==========
 
 export async function getUserXP(userId: number) {
@@ -214,15 +486,18 @@ export async function addXP(userId: number, xp: number) {
   if (!currentXP) {
     await createUserXP(userId);
   }
+
+  const multiplier = await getActiveStakeMultiplier(userId);
+  const adjustedXP = Math.max(1, Math.floor(xp * multiplier));
   
-  const newTotalXP = (currentXP?.totalXP || 0) + xp;
+  const newTotalXP = (currentXP?.totalXP || 0) + adjustedXP;
   const newLevel = Math.floor(newTotalXP / 100) + 1; // Level up every 100 XP
   
   await db.update(schema.userXP)
     .set({
       totalXP: newTotalXP,
       level: newLevel,
-      weeklyXP: sql`${schema.userXP.weeklyXP} + ${xp}`,
+      weeklyXP: sql`${schema.userXP.weeklyXP} + ${adjustedXP}`,
       lastActionAt: new Date(),
     })
     .where(eq(schema.userXP.userId, userId));
@@ -471,13 +746,27 @@ export async function getRecentTips(streamId: number, limit: number = 10) {
     .limit(limit);
 }
 
-export async function createTip(streamId: number, modelId: number, userId: number, userName: string, amount: number, message?: string) {
+export async function createTip(
+  streamId: number,
+  modelId: number,
+  userId: number,
+  userName: string,
+  amount: number,
+  currency: "credits" | "sluts" = "credits",
+  message?: string
+) {
   const db = await getDb();
   if (!db) return false;
   
-  // Spend credits
-  const success = await spendCredits(userId, amount);
+  // Spend currency
+  const success =
+    currency === "sluts"
+      ? await spendSlutsTokens(userId, amount)
+      : await spendCredits(userId, amount);
   if (!success) return false;
+  if (currency === "sluts") {
+    await addModelSlutsEarnings(modelId, amount);
+  }
   
   // Create tip
   await db.insert(schema.tips).values({
@@ -486,6 +775,7 @@ export async function createTip(streamId: number, modelId: number, userId: numbe
     userId,
     userName,
     amount,
+    currency,
     message,
     isHighlighted: amount >= 100 ? 1 : 0,
   });
@@ -959,6 +1249,117 @@ export async function getUserActiveUnlocks(userId: number) {
         eq(schema.unlockSessions.isActive, 1)
       )
     );
+}
+
+// ========== TOKEN STAKING ==========
+
+export async function settleExpiredStakes(userId?: number) {
+  const db = await getDb();
+  if (!db) return;
+
+  const conditions = [
+    eq(schema.tokenStakes.status, "active" as any),
+    sql`${schema.tokenStakes.endsAt} <= CURRENT_TIMESTAMP`,
+  ];
+
+  if (userId) {
+    conditions.push(eq(schema.tokenStakes.userId, userId));
+  }
+
+  const expired = await db
+    .select()
+    .from(schema.tokenStakes)
+    .where(and(...conditions))
+    .limit(100);
+
+  if (expired.length === 0) return;
+
+  for (const stake of expired) {
+    await releaseStakedTokens(stake.userId, stake.amount);
+  }
+
+  await db
+    .update(schema.tokenStakes)
+    .set({ status: "completed" })
+    .where(
+      and(
+        eq(schema.tokenStakes.status, "active" as any),
+        sql`${schema.tokenStakes.endsAt} <= CURRENT_TIMESTAMP`
+      )
+    );
+}
+
+export async function createTokenStake(
+  userId: number,
+  amount: number,
+  durationDays: 30 | 60 | 90
+) {
+  const durationToMultiplier: Record<number, number> = {
+    30: 200,
+    60: 300,
+    90: 500,
+  };
+  const xpMultiplier = durationToMultiplier[durationDays] ?? 200;
+
+  const locked = await lockSlutsTokens(userId, amount);
+  if (!locked) {
+    throw new Error("Insufficient $SLUTS to stake");
+  }
+
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const endsAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
+
+  await db.insert(schema.tokenStakes).values({
+    userId,
+    amount,
+    durationDays,
+    xpMultiplier,
+    status: "active",
+    endsAt,
+  });
+
+  const stakes = await getUserTokenStakes(userId);
+  return stakes[0];
+}
+
+export async function getUserTokenStakes(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  await settleExpiredStakes(userId);
+
+  return await db
+    .select()
+    .from(schema.tokenStakes)
+    .where(eq(schema.tokenStakes.userId, userId))
+    .orderBy(sql`${schema.tokenStakes.startedAt} DESC`);
+}
+
+export async function getActiveStakeMultiplier(userId: number) {
+  const db = await getDb();
+  if (!db) return 1;
+
+  await settleExpiredStakes(userId);
+
+  const activeStakes = await db
+    .select()
+    .from(schema.tokenStakes)
+    .where(
+      and(
+        eq(schema.tokenStakes.userId, userId),
+        eq(schema.tokenStakes.status, "active" as any),
+        sql`${schema.tokenStakes.endsAt} > CURRENT_TIMESTAMP`
+      )
+    );
+
+  if (activeStakes.length === 0) return 1;
+  const maxMultiplier = activeStakes.reduce(
+    (max, stake) => Math.max(max, stake.xpMultiplier),
+    100
+  );
+  return maxMultiplier / 100;
 }
 
 

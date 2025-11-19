@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CryptoWalletDonation } from "@/components/CryptoWalletDonation";
 import { BondingCurveUnlock } from "@/components/BondingCurveUnlock";
-import { APP_LOGO, getLoginUrl } from "@/const";
+import { APP_LOGO } from "@/const";
 import { useTheme } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
 import { 
@@ -22,7 +22,11 @@ export default function ModelProfile() {
   const { theme } = useTheme();
   const { play } = useSoundEffects();
   
-  const { data: model, isLoading } = trpc.models.getBySlug.useQuery({ slug: slug! });
+    const { data: model, isLoading } = trpc.models.getBySlug.useQuery({ slug: slug! });
+    const { data: tokenStats } = trpc.models.tokenStats.useQuery(
+      { modelId: model?.id ?? 0 },
+      { enabled: Boolean(model) }
+    );
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
     enabled: isAuthenticated,
   });
@@ -137,7 +141,7 @@ export default function ModelProfile() {
 
               <p className="text-lg mb-6">{model.bio}</p>
 
-              <div className="grid grid-cols-3 gap-4 mb-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <Card className="glass p-4 text-center">
                   <div className="text-2xl font-bold text-neon-cyan mb-1">
                     {model.totalViews}
@@ -162,6 +166,24 @@ export default function ModelProfile() {
                     Tier
                   </div>
                 </Card>
+                  {tokenStats && (
+                    <Card className="glass p-4 text-center border border-neon-pink/40 relative overflow-hidden">
+                      {tokenStats.isTopSlutsEarner && (
+                        <div className="absolute top-3 right-3 text-[10px] px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-300 font-semibold">
+                          🏆 Top $SLUTS Earner
+                        </div>
+                      )}
+                      <div className="text-sm text-muted-foreground uppercase mb-1">
+                        $SLUTS Treasury
+                      </div>
+                      <div className="text-2xl font-black text-neon-pink">
+                        {tokenStats.slutsTreasury.toLocaleString()} 💲
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Lifetime: {tokenStats.slutsEarnings.toLocaleString()} 💲
+                      </div>
+                    </Card>
+                  )}
               </div>
 
               <div className="flex gap-3">

@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Copy, Check, Share2, Gift, Users, Trophy, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { APP_TITLE, getLoginUrl } from '@/const';
+import { APP_TITLE } from '@/const';
 import { Link } from 'wouter';
+import { openAuthDialog } from '@/lib/openAuthDialog';
 
 export default function Referrals() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -69,9 +70,9 @@ export default function Referrals() {
           <p className="text-muted-foreground mb-6">
             Login to get your unique referral link and start earning free loot boxes!
           </p>
-          <Button asChild className="hover-lift">
-            <a href={getLoginUrl()}>Login to Continue</a>
-          </Button>
+            <Button className="hover-lift" onClick={() => openAuthDialog()}>
+              Login to Continue
+            </Button>
         </Card>
       </div>
     );

@@ -16,7 +16,8 @@ export const users = mysqlTable("users", {
   /** Web3 wallet address for wallet-based authentication */
   walletAddress: varchar("walletAddress", { length: 42 }).unique(),
   name: text("name"),
-  email: varchar("email", { length: 320 }),
+  email: varchar("email", { length: 320 }).unique(),
+  passwordHash: varchar("passwordHash", { length: 255 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -58,12 +59,29 @@ export const models = mysqlTable("models", {
   tokenHolders: int("tokenHolders").default(0),
   tokenSupply: int("tokenSupply").default(0),
   tokenLastSync: timestamp("tokenLastSync"),
+  slutsTreasury: int("slutsTreasury").default(0).notNull(),
+  slutsEarnings: int("slutsEarnings").default(0).notNull(),
+  isTopSlutsEarner: int("isTopSlutsEarner").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
 export type Model = typeof models.$inferSelect;
 export type InsertModel = typeof models.$inferInsert;
+
+// Aggregated token stats per model
+export const modelTokenStats = mysqlTable("modelTokenStats", {
+  id: int("id").autoincrement().primaryKey(),
+  modelId: int("modelId").notNull().unique(),
+  slutsBalance: int("slutsBalance").default(0).notNull(),
+  totalEarnings: int("totalEarnings").default(0).notNull(),
+  topEarnerSince: timestamp("topEarnerSince"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ModelTokenStat = typeof modelTokenStats.$inferSelect;
+export type InsertModelTokenStat = typeof modelTokenStats.$inferInsert;
 
 // Model images table - stores multiple images per model for loot boxes
 export const modelImages = mysqlTable("modelImages", {
@@ -93,6 +111,21 @@ export const userCredits = mysqlTable("userCredits", {
 
 export type UserCredits = typeof userCredits.$inferSelect;
 export type InsertUserCredits = typeof userCredits.$inferInsert;
+
+// User token balances - tracks $SLUTS holdings per user
+export const userTokenBalances = mysqlTable("userTokenBalances", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  slutsBalance: int("slutsBalance").default(0).notNull(),
+  stakedBalance: int("stakedBalance").default(0).notNull(),
+  lifetimeEarned: int("lifetimeEarned").default(0).notNull(),
+  lifetimeSpent: int("lifetimeSpent").default(0).notNull(),
+  lastUpdated: timestamp("lastUpdated").defaultNow().onUpdateNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UserTokenBalance = typeof userTokenBalances.$inferSelect;
+export type InsertUserTokenBalance = typeof userTokenBalances.$inferInsert;
 
 // Loot boxes table - tracks loot box purchases and openings
 export const lootBoxes = mysqlTable("lootBoxes", {
@@ -194,6 +227,22 @@ export const ipSessions = mysqlTable("ipSessions", {
 export type IpSession = typeof ipSessions.$inferSelect;
 export type InsertIpSession = typeof ipSessions.$inferInsert;
 
+// User login sessions with device fingerprinting
+export const userSessions = mysqlTable("userSessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  sessionId: varchar("sessionId", { length: 255 }).notNull().unique(),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
+  userAgent: text("userAgent"),
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  lastSeenAt: timestamp("lastSeenAt").defaultNow().onUpdateNow().notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+});
+
+export type UserSession = typeof userSessions.$inferSelect;
+export type InsertUserSession = typeof userSessions.$inferInsert;
+
 // Stream watching sessions table
 export const watchSessions = mysqlTable("watchSessions", {
   id: int("id").autoincrement().primaryKey(),
@@ -210,6 +259,22 @@ export const watchSessions = mysqlTable("watchSessions", {
 
 export type WatchSession = typeof watchSessions.$inferSelect;
 export type InsertWatchSession = typeof watchSessions.$inferInsert;
+
+// Token staking table
+export const tokenStakes = mysqlTable("tokenStakes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  amount: int("amount").notNull(),
+  durationDays: int("durationDays").notNull(),
+  xpMultiplier: int("xpMultiplier").default(100).notNull(), // 100 = 1x, 200 = 2x
+  status: mysqlEnum("status", ["active", "completed", "cancelled"]).default("active").notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  endsAt: timestamp("endsAt").notNull(),
+  claimedRewards: int("claimedRewards").default(0).notNull(),
+});
+
+export type TokenStake = typeof tokenStakes.$inferSelect;
+export type InsertTokenStake = typeof tokenStakes.$inferInsert;
 
 // Loot box fragments table
 export const lootBoxFragments = mysqlTable("lootBoxFragments", {
@@ -292,6 +357,7 @@ export const tips = mysqlTable("tips", {
   userId: int("userId").notNull(),
   userName: varchar("userName", { length: 255 }).notNull(),
   amount: int("amount").notNull(), // in credits
+  currency: mysqlEnum("currency", ["credits", "sluts"]).default("credits").notNull(),
   message: text("message"),
   isHighlighted: int("isHighlighted").default(0).notNull(), // for large tips
   createdAt: timestamp("createdAt").defaultNow().notNull(),
