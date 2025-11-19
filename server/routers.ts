@@ -692,6 +692,124 @@ export const appRouter = router({
         return modelData;
       }),
   }),
+
+  // Leaderboard router
+  leaderboard: router({
+    getXPLeaderboard: publicProcedure.query(async () => {
+      const { getDb } = await import('./db');
+      const { userXP, users } = await import('../drizzle/schema');
+      const { desc, eq } = await import('drizzle-orm');
+
+      const db = await getDb();
+      if (!db) return [];
+
+      const results = await db
+        .select({
+          userId: users.id,
+          userName: users.name,
+          totalXP: userXP.totalXP,
+          level: userXP.level,
+        })
+        .from(userXP)
+        .innerJoin(users, eq(users.id, userXP.userId))
+        .orderBy(desc(userXP.totalXP))
+        .limit(10);
+
+      return results.map((r, index) => ({
+        userId: r.userId,
+        userName: r.userName || 'Anonymous',
+        rank: index + 1,
+        value: r.totalXP,
+      }));
+    }),
+
+    getReferralLeaderboard: publicProcedure.query(async () => {
+      const { getDb } = await import('./db');
+      const { referralCodes, users } = await import('../drizzle/schema');
+      const { desc, eq } = await import('drizzle-orm');
+
+      const db = await getDb();
+      if (!db) return [];
+
+      const results = await db
+        .select({
+          userId: users.id,
+          userName: users.name,
+          totalReferrals: referralCodes.totalReferrals,
+          totalRewards: referralCodes.totalRewards,
+        })
+        .from(referralCodes)
+        .innerJoin(users, eq(users.id, referralCodes.userId))
+        .orderBy(desc(referralCodes.totalReferrals))
+        .limit(10);
+
+      return results.map((r, index) => ({
+        userId: r.userId,
+        userName: r.userName || 'Anonymous',
+        rank: index + 1,
+        value: r.totalReferrals,
+      }));
+    }),
+
+    getNFTLeaderboard: publicProcedure.query(async () => {
+      const { getDb } = await import('./db');
+      const { userNfts, users, nftLootBoxes } = await import('../drizzle/schema');
+      const { desc, sql, eq } = await import('drizzle-orm');
+
+      const db = await getDb();
+      if (!db) return [];
+
+      // Calculate NFT collection value based on rarity
+      const rarityValues: Record<string, number> = {
+        common: 10,
+        rare: 50,
+        epic: 200,
+        legendary: 1000,
+      };
+
+      const results = await db
+        .select({
+          userId: users.id,
+          userName: users.name,
+          nftCount: sql<number>`COUNT(${userNfts.id})`,
+        })
+        .from(userNfts)
+        .innerJoin(users, eq(users.id, userNfts.userId))
+        .groupBy(users.id, users.name)
+        .orderBy(desc(sql<number>`COUNT(${userNfts.id})`))
+        .limit(10);
+
+      return results.map((r, index) => ({
+        userId: r.userId,
+        userName: r.userName || 'Anonymous',
+        rank: index + 1,
+        value: r.nftCount,
+      }));
+    }),
+  }),
+
+  // Daily rewards router
+  rewards: router({
+    checkDaily: protectedProcedure.query(async ({ ctx }) => {
+      const { checkDailyReward } = await import('./daily-rewards');
+      return await checkDailyReward(ctx.user.id);
+    }),
+
+    claimDaily: protectedProcedure.mutation(async ({ ctx }) => {
+      const { claimDailyReward } = await import('./daily-rewards');
+      return await claimDailyReward(ctx.user.id);
+    }),
+
+    getFragments: protectedProcedure.query(async ({ ctx }) => {
+      const { getLootBoxFragments } = await import('./daily-rewards');
+      return await getLootBoxFragments(ctx.user.id);
+    }),
+
+    getXPBoost: protectedProcedure.query(async ({ ctx }) => {
+      const { getXPBoostStatus } = await import('./daily-rewards');
+      return await getXPBoostStatus(ctx.user.id);
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

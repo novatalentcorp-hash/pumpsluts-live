@@ -22,6 +22,8 @@ import { SoundControl } from "@/components/SoundControl";
 import ModelSpotlight from "@/components/ModelSpotlight";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { ConnectWallet } from "@/components/ConnectWallet";
+import Leaderboard from "@/components/Leaderboard";
+import DailyRewardModal from "@/components/DailyRewardModal";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -45,6 +47,14 @@ export default function Home() {
     distributed: 156789,
   });
   const [showBuyCredits, setShowBuyCredits] = useState(false);
+  const [showDailyReward, setShowDailyReward] = useState(false);
+
+  // Show daily reward modal on login
+  useEffect(() => {
+    if (isAuthenticated) {
+      setShowDailyReward(true);
+    }
+  }, [isAuthenticated]);
 
   // Animate stats on mount
   useEffect(() => {
@@ -113,6 +123,7 @@ export default function Home() {
       <NoiseTexture />
       <RippleEffect />
       <BuyCreditsModal open={showBuyCredits} onOpenChange={setShowBuyCredits} />
+      <DailyRewardModal open={showDailyReward} onClose={() => setShowDailyReward(false)} />
       
       {/* Navigation Header */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50">
@@ -270,6 +281,11 @@ export default function Home() {
 
           {/* Model Spotlight Carousel */}
           <ModelSpotlight />
+
+          {/* Leaderboard Section */}
+          <div className="mt-20">
+            <Leaderboard />
+          </div>
         </div>
       </section>
 

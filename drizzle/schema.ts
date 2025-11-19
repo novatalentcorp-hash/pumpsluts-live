@@ -141,6 +141,51 @@ export const userXP = mysqlTable("userXP", {
 export type UserXP = typeof userXP.$inferSelect;
 export type InsertUserXP = typeof userXP.$inferInsert;
 
+// Daily login rewards table
+export const dailyLogins = mysqlTable("dailyLogins", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  loginDate: timestamp("loginDate").defaultNow().notNull(),
+  streakDays: int("streakDays").default(1).notNull(),
+  rewardClaimed: int("rewardClaimed").default(0).notNull(),
+  rewardType: varchar("rewardType", { length: 50 }), // "loot_fragment", "xp_boost", "bonus"
+  rewardAmount: int("rewardAmount").default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DailyLogin = typeof dailyLogins.$inferSelect;
+export type InsertDailyLogin = typeof dailyLogins.$inferInsert;
+
+// Stream watching sessions table
+export const watchSessions = mysqlTable("watchSessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  streamId: int("streamId").notNull(),
+  modelId: int("modelId").notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  endedAt: timestamp("endedAt"),
+  durationSeconds: int("durationSeconds").default(0).notNull(),
+  xpEarned: int("xpEarned").default(0).notNull(),
+  xpMultiplier: int("xpMultiplier").default(100).notNull(), // 100 = 1x, 200 = 2x
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type WatchSession = typeof watchSessions.$inferSelect;
+export type InsertWatchSession = typeof watchSessions.$inferInsert;
+
+// Loot box fragments table
+export const lootBoxFragments = mysqlTable("lootBoxFragments", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  fragmentCount: int("fragmentCount").default(0).notNull(),
+  totalCollected: int("totalCollected").default(0).notNull(),
+  lastUpdated: timestamp("lastUpdated").defaultNow().onUpdateNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type LootBoxFragment = typeof lootBoxFragments.$inferSelect;
+export type InsertLootBoxFragment = typeof lootBoxFragments.$inferInsert;
+
 // Transactions table - tracks all financial transactions
 export const transactions = mysqlTable("transactions", {
   id: int("id").autoincrement().primaryKey(),
