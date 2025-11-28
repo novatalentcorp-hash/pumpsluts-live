@@ -5,11 +5,16 @@ import { getDb } from './db';
 import { userCredits as creditsTable, transactions } from '../drizzle/schema';
 import { eq } from 'drizzle-orm';
 
-const stripe = new Stripe(ENV.stripeSecretKey, {
+const stripe = ENV.stripeSecretKey ? new Stripe(ENV.stripeSecretKey, {
   apiVersion: '2025-10-29.clover',
-});
+}) : null;
 
 export async function handleStripeWebhook(req: Request, res: Response) {
+  if (!stripe) {
+    console.error('[Webhook] Stripe is not configured');
+    return res.status(500).send('Stripe not configured');
+  }
+
   const sig = req.headers['stripe-signature'];
 
   if (!sig) {

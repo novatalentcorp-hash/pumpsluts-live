@@ -4,9 +4,9 @@ import { protectedProcedure, router } from '../_core/trpc';
 import { ENV } from '../_core/env';
 import { CREDIT_PACKAGES } from '../products';
 
-const stripe = new Stripe(ENV.stripeSecretKey, {
+const stripe = ENV.stripeSecretKey ? new Stripe(ENV.stripeSecretKey, {
   apiVersion: '2025-10-29.clover',
-});
+}) : null;
 
 export const stripeRouter = router({
   createCheckoutSession: protectedProcedure
@@ -21,6 +21,10 @@ export const stripeRouter = router({
       }
 
       const origin = ctx.req.headers.origin || 'http://localhost:3000';
+
+      if (!stripe) {
+        throw new Error('Stripe is not configured. Please set STRIPE_SECRET_KEY environment variable.');
+      }
 
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ['card'],

@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=mysql://pumpsluts:pumpsluts_password@db:3306/pumpsluts
+      - VITE_APP_ID=${VITE_APP_ID}
+      - OWNER_OPEN_ID=${OWNER_OPEN_ID}
+      - JWT_SECRET=${JWT_SECRET}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - VITE_STRIPE_PUBLISHABLE_KEY=${VITE_STRIPE_PUBLISHABLE_KEY}
+      - OAUTH_SERVER_URL=https://oauth.manus.im
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pumpsluts-network
+
+  db:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=pumpsluts
+      - MYSQL_USER=pumpsluts
+      - MYSQL_PASSWORD=pumpsluts_password
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./setup-database-schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - pumpsluts-network
+
+volumes:
+  mysql-data:
+    driver: local
+
+networks:
+  pumpsluts-network:
+    driver: bridge

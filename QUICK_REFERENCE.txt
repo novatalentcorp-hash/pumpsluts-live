@@ -1,0 +1,119 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    PUMPSLUTS.FUN - QUICK REFERENCE CARD                      ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+🌐 LIVE SITE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+URL: https://3000-igf9ichcsgvfhz43znkno-6aef4354.manusvm.computer
+Status: ✅ RUNNING
+Location: /home/ubuntu/pumpsluts-live
+
+📁 PROJECT STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+/home/ubuntu/pumpsluts-live/
+├── client/              Frontend (React 19 + TypeScript)
+├── server/              Backend (Express + tRPC)
+│   ├── _core/          Core infrastructure
+│   └── routers/        API endpoints (ADD YOUR ROUTERS HERE)
+├── drizzle/            Database schema & migrations
+├── dist/               Production build
+└── .env                Environment variables (CONFIGURE THIS!)
+
+🚀 ESSENTIAL COMMANDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cd /home/ubuntu/pumpsluts-live    # Navigate to project
+pnpm dev                          # Start dev server (hot reload)
+pnpm build                        # Build for production
+pnpm start                        # Start production server
+pnpm check                        # TypeScript type checking
+pnpm db:push                      # Run database migrations
+
+🔧 CURSOR DEVELOPMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cursor /home/ubuntu/pumpsluts-live    # Open in Cursor
+
+📚 KEY DOCUMENTATION FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PROJECT_SUMMARY.md              📋 Start here - Complete overview
+CURSOR_BACKEND_GUIDE.md         🔧 Comprehensive backend guide
+DEVELOPMENT_WORKFLOW.md         📖 Step-by-step development process
+DEPLOYMENT_INFO.md              🌐 Live site & deployment info
+server-router-templates.ts      💻 Ready-to-use API code
+drizzle-schema-additions.ts     🗄️  Database schema definitions
+setup-database-schema.sql       📊 SQL setup script
+ARCHITECTURE.md                 🏗️  Platform architecture
+
+⚠️  REQUIRED CONFIGURATION (.env file)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VITE_APP_ID=<your_manus_oauth_app_id>
+OWNER_OPEN_ID=<your_manus_user_id>
+JWT_SECRET=<generate_secure_random_string>
+DATABASE_URL=mysql://user:password@host:3306/pumpsluts
+
+Optional (add when ready):
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+VITE_STRIPE_PUBLISHABLE_KEY=
+
+🗄️  DATABASE SETUP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Option 1: mysql -u user -p db < setup-database-schema.sql
+Option 2: Add schemas to drizzle/schema.ts + pnpm db:push
+
+🎯 FEATURE IMPLEMENTATION ORDER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Phase 1: ✅ Infrastructure (DONE)
+Phase 2: Models router + User credits system
+Phase 3: Loot boxes + Progressive unlocks
+Phase 4: XP system + Leaderboards
+Phase 5: Live streaming + Donations
+
+💻 ADDING A NEW API ROUTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Copy template from server-router-templates.ts
+2. Create server/routers/yourfeature.ts
+3. Add to server/routers/index.ts:
+   import { yourRouter } from './yourfeature';
+   export const appRouter = router({
+     ...existing,
+     yourFeature: yourRouter,
+   });
+4. Use in frontend: trpc.yourFeature.endpoint.useQuery()
+
+🔍 DEBUGGING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Backend: Check terminal output, add console.log()
+Frontend: F12 → Console tab, Network tab
+Database: Verify DATABASE_URL, check tables exist
+Types: pnpm check, restart TypeScript server in Cursor
+
+🎮 TECHNOLOGY STACK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Backend:  Express 4 + tRPC 11 + Drizzle ORM
+Frontend: React 19 + TypeScript + Tailwind CSS 4
+Database: MySQL/TiDB
+Auth:     Manus OAuth
+Payments: Stripe
+Real-time: Socket.io
+
+📊 CORE FEATURES TO IMPLEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Loot Box System (60% common, 25% rare, 12% epic, 3% legendary)
+✅ Progressive Unlocks (5 tiers: 0, 50, 150, 300, 500 credits)
+✅ XP & Leveling (open box +10, unlock +25, daily login +5)
+✅ Leaderboards (global, weekly, model-specific)
+✅ Multi-Currency (Crypto wallets + Stripe)
+
+🎊 STATUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Repository cloned and dependencies installed
+✅ Production build created and server running
+✅ Database schema designed (9 tables)
+✅ API router templates created (5 routers)
+✅ Comprehensive documentation prepared
+✅ Stripe integration fixed (conditional initialization)
+
+⚠️  Pending: Configure .env + Set up database
+
+🚀 READY FOR DEVELOPMENT IN CURSOR!
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
