@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { COOKIE_NAME } from "@shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
+import { TRPCError } from "@trpc/server";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { stripeRouter } from "./routers/stripe";
+import { createSession, clearSession, hashPassword, verifyPassword } from "./_core/auth";
+import { getSlutsPrice, describeSlutsTier } from "@shared/sluts";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -11,12 +12,44 @@ export const appRouter = router({
   stripe: stripeRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+    register: publicProcedure
+      .input(z.object({
+        email: z.string().email(),
+        password: z.string().min(8),
+        name: z.string().min(2).max(120).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await import("./db");
+        const existing = await db.getUserByEmail(input.email);
+        if (existing) {
+          throw new TRPCError({ code: "CONFLICT", message: "Email already registered" });
+        }
+        const passwordHash = await hashPassword(input.password);
+        const user = await db.createEmailUser(input.email, passwordHash, input.name);
+        if (!user) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Registration failed" });
+        }
+        await createSession(user.id, ctx.req, ctx.res);
+        return { success: true, user };
+      }),
+    login: publicProcedure
+      .input(z.object({
+        email: z.string().email(),
+        password: z.string().min(8),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await import("./db");
+        const user = await db.getUserByEmail(input.email);
+        const valid = await verifyPassword(input.password, user?.passwordHash ?? null);
+        if (!user || !valid) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid credentials" });
+        }
+        await createSession(user.id, ctx.req, ctx.res);
+        return { success: true, user };
+      }),
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      await clearSession(ctx.req, ctx.res);
+      return { success: true } as const;
     }),
     verifyWallet: publicProcedure
       .input(z.object({
@@ -37,20 +70,13 @@ export const appRouter = router({
           
           // Create or update user with wallet address
           const db = await import("./db");
-          await db.upsertWalletUser(input.address);
+          const walletUser = await db.upsertWalletUser(input.address);
+          const latestUser = walletUser ?? await db.getUserByWalletAddress(input.address);
+          if (!latestUser) {
+            throw new Error("Failed to upsert wallet user");
+          }
           
-          // Set session cookie (wallet-based auth)
-          const jwt = await import("jsonwebtoken");
-          const { ENV } = await import("./_core/env");
-          
-          const token = jwt.sign(
-            { walletAddress: input.address },
-            ENV.cookieSecret,
-            { expiresIn: "30d" }
-          );
-          
-          const cookieOptions = getSessionCookieOptions(ctx.req);
-          ctx.res.cookie(COOKIE_NAME, token, cookieOptions);
+          await createSession(latestUser.id, ctx.req, ctx.res);
           
           return { success: true, address: input.address };
         } catch (error: any) {
@@ -77,6 +103,22 @@ export const appRouter = router({
         await db.updateModelViews(input.modelId);
         return { success: true };
       }),
+      tokenStats: publicProcedure
+        .input(z.object({ modelId: z.number() }))
+        .query(async ({ input }) => {
+          const db = await import("./db");
+          const model = await db.getModelById(input.modelId);
+          if (!model) return null;
+          const stats = await db.getModelTokenStats(input.modelId);
+          return {
+            modelId: model.id,
+            name: model.name,
+            slutsTreasury: model.slutsTreasury,
+            slutsEarnings: model.slutsEarnings,
+            isTopSlutsEarner: Boolean(model.isTopSlutsEarner),
+            tokenStats: stats,
+          };
+        }),
   }),
 
   // Credits router
@@ -90,6 +132,20 @@ export const appRouter = router({
       }
       return credits;
     }),
+      getWallet: protectedProcedure.query(async ({ ctx }) => {
+        const db = await import("./db");
+        const [credits, tokens, multiplier] = await Promise.all([
+          db.getUserCredits(ctx.user.id),
+          db.getUserTokenBalance(ctx.user.id),
+          db.getActiveStakeMultiplier(ctx.user.id),
+        ]);
+        return {
+          credits,
+          tokens,
+          xpMultiplier: multiplier,
+          tierLabel: describeSlutsTier(tokens?.slutsBalance || 0),
+        };
+      }),
     purchase: protectedProcedure
       .input(z.object({ 
         amount: z.number().positive(),
@@ -138,44 +194,52 @@ export const appRouter = router({
       }),
   }),
 
-  // Loot boxes router
-  lootbox: router({
-    getPrice: publicProcedure
-      .input(z.object({ 
-        boxType: z.enum(["basic", "premium", "legendary"])
-      }))
-      .query(async ({ input }) => {
-        const bondingCurve = await import("./bonding-curve");
-        const db = await import("./db");
-        
-        // Use bonding curve for loot box pricing
-        // Each box type has its own curve tracked by "lootbox_{type}"
-        const tierKey = `lootbox_${input.boxType}`;
-        const curveData = await db.getBondingCurveData(0, tierKey); // modelId=0 for global loot boxes
-        
-        const basePrices = { basic: 50, premium: 150, legendary: 500 };
-        const multipliers = { basic: 105, premium: 108, legendary: 112 }; // 5%, 8%, 12% growth
-        
-        const totalUnlocks = curveData?.totalUnlocks || 0;
-        const basePrice = basePrices[input.boxType];
-        const multiplier = multipliers[input.boxType];
-        
-        const currentPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks, multiplier);
-        const nextPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks + 1, multiplier);
-        
-        return {
-          boxType: input.boxType,
-          basePrice,
-          currentPrice,
-          nextPrice,
-          totalPurchases: totalUnlocks,
-          multiplier,
-        };
-      }),
+    // Loot boxes router
+    lootbox: router({
+      getPrice: publicProcedure
+        .input(z.object({ 
+          boxType: z.enum(["basic", "premium", "legendary"])
+        }))
+        .query(async ({ input, ctx }) => {
+          const bondingCurve = await import("./bonding-curve");
+          const db = await import("./db");
+          
+          // Use bonding curve for loot box pricing
+          // Each box type has its own curve tracked by "lootbox_{type}"
+          const tierKey = `lootbox_${input.boxType}`;
+          const curveData = await db.getBondingCurveData(0, tierKey); // modelId=0 for global loot boxes
+          
+          const basePrices = { basic: 50, premium: 150, legendary: 500 };
+          const multipliers = { basic: 105, premium: 108, legendary: 112 }; // 5%, 8%, 12% growth
+          
+          const totalUnlocks = curveData?.totalUnlocks || 0;
+          const basePrice = basePrices[input.boxType];
+          const multiplier = multipliers[input.boxType];
+          
+          const currentPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks, multiplier);
+          const nextPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks + 1, multiplier);
+
+          let slutsPrice: number | null = null;
+          if (ctx.user) {
+            const tokens = await db.getUserTokenBalance(ctx.user.id);
+            slutsPrice = getSlutsPrice(currentPrice, tokens?.slutsBalance || 0);
+          }
+          
+          return {
+            boxType: input.boxType,
+            basePrice,
+            currentPrice,
+            nextPrice,
+            slutsPrice,
+            totalPurchases: totalUnlocks,
+            multiplier,
+          };
+        }),
     purchase: protectedProcedure
-      .input(z.object({ 
-        boxType: z.enum(["basic", "premium", "legendary"])
-      }))
+        .input(z.object({ 
+          boxType: z.enum(["basic", "premium", "legendary"]),
+          currency: z.enum(["credits", "sluts"]).default("credits"),
+        }))
       .mutation(async ({ ctx, input }) => {
         const db = await import("./db");
         const bondingCurve = await import("./bonding-curve");
@@ -194,16 +258,26 @@ export const appRouter = router({
         const currentPrice = bondingCurve.calculateBondingCurvePrice(basePrice, totalUnlocks, multiplier);
         
         // Check credits
-        const userCredits = await db.getUserCredits(ctx.user.id);
-        if (!userCredits || userCredits.balance < currentPrice) {
-          throw new Error("Insufficient credits");
-        }
-        
-        // Deduct credits
-        await db.deductCredits(ctx.user.id, currentPrice);
+          const userTokens = await db.getUserTokenBalance(ctx.user.id);
+          const slutsPrice = getSlutsPrice(currentPrice, userTokens?.slutsBalance || 0);
+          const finalPrice = input.currency === "sluts" ? slutsPrice : currentPrice;
+          
+          if (input.currency === "sluts") {
+            const ok = await db.spendSlutsTokens(ctx.user.id, finalPrice);
+            if (!ok) {
+              throw new Error("Insufficient $SLUTS balance");
+            }
+          } else {
+            const userCredits = await db.getUserCredits(ctx.user.id);
+            if (!userCredits || userCredits.balance < finalPrice) {
+              throw new Error("Insufficient credits");
+            }
+            // Deduct credits
+            await db.deductCredits(ctx.user.id, finalPrice);
+          }
         
         // Create loot box
-        const boxId = await db.createLootBox(ctx.user.id, input.boxType, currentPrice);
+          const boxId = await db.createLootBox(ctx.user.id, input.boxType, finalPrice);
         if (!boxId) {
           throw new Error("Failed to create loot box");
         }
@@ -218,12 +292,12 @@ export const appRouter = router({
         await db.createTransaction(
           ctx.user.id,
           "purchase",
-          currentPrice,
+            finalPrice,
           `lootbox_${input.boxType}`,
-          "credits"
+            input.currency
         );
         
-        return { success: true, boxId, pricePaid: currentPrice };
+          return { success: true, boxId, pricePaid: finalPrice, currency: input.currency };
       }),
     open: protectedProcedure
       .input(z.object({ boxId: z.number() }))
@@ -239,6 +313,7 @@ export const appRouter = router({
       const db = await import("./db");
       return await db.getUserLootBoxes(ctx.user.id);
     }),
+
     getNFTById: publicProcedure
       .input(z.object({ nftId: z.number() }))
       .query(async ({ input }) => {
@@ -258,6 +333,28 @@ export const appRouter = router({
         return result.length > 0 ? result[0] : null;
       }),
   }),
+
+    staking: router({
+      getPlans: publicProcedure.query(() => ([
+        { durationDays: 30, xpMultiplier: 2, perks: ["2x XP on all actions", "Guaranteed Rare NFT airdrop"] },
+        { durationDays: 60, xpMultiplier: 3, perks: ["3x XP", "Exclusive Legendary NFT drop", "Early access to new models"] },
+        { durationDays: 90, xpMultiplier: 5, perks: ["5x XP", "Mythic airdrops", "Priority whitelist on model drops"] },
+      ])),
+      getMyStakes: protectedProcedure.query(async ({ ctx }) => {
+        const db = await import("./db");
+        return await db.getUserTokenStakes(ctx.user.id);
+      }),
+      create: protectedProcedure
+        .input(z.object({
+          amount: z.number().int().positive(),
+          durationDays: z.union([z.literal(30), z.literal(60), z.literal(90)]),
+        }))
+        .mutation(async ({ ctx, input }) => {
+          const db = await import("./db");
+          const stake = await db.createTokenStake(ctx.user.id, input.amount, input.durationDays);
+          return { success: true, stake };
+        }),
+    }),
 
   // Unlocks router
   unlocks: router({
@@ -287,33 +384,53 @@ export const appRouter = router({
         }
         return { success: true };
       }),
-    getBondingCurvePrice: publicProcedure
-      .input(z.object({
-        modelId: z.number(),
-        tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
-      }))
-      .query(async ({ input }) => {
-        const bondingCurve = await import("./bonding-curve");
-        return bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
-      }),
-    purchaseBondingCurveUnlock: protectedProcedure
-      .input(z.object({
-        modelId: z.number(),
-        tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
-      }))
-      .mutation(async ({ ctx, input }) => {
-        const bondingCurve = await import("./bonding-curve");
-        const db = await import("./db");
-        
-        const price = await bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
-        const userCredits = await db.getUserCredits(ctx.user.id);
-        
-        if (!userCredits || userCredits.balance < price.currentPrice) {
-          throw new Error("Insufficient credits");
-        }
-        
-        // Deduct credits
-        await db.deductCredits(ctx.user.id, price.currentPrice);
+      getBondingCurvePrice: publicProcedure
+        .input(z.object({
+          modelId: z.number(),
+          tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
+        }))
+        .query(async ({ input, ctx }) => {
+          const bondingCurve = await import("./bonding-curve");
+          const db = await import("./db");
+          const data = await bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
+          if (!ctx.user) {
+            return data;
+          }
+          const tokens = await db.getUserTokenBalance(ctx.user.id);
+          return {
+            ...data,
+            slutsPrice: getSlutsPrice(data.currentPrice, tokens?.slutsBalance || 0),
+          };
+        }),
+      purchaseBondingCurveUnlock: protectedProcedure
+        .input(z.object({
+          modelId: z.number(),
+          tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
+          currency: z.enum(["credits", "sluts"]).default("credits"),
+        }))
+        .mutation(async ({ ctx, input }) => {
+          const bondingCurve = await import("./bonding-curve");
+          const db = await import("./db");
+          
+          const price = await bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
+          const tokens = await db.getUserTokenBalance(ctx.user.id);
+          const slutsPrice = getSlutsPrice(price.currentPrice, tokens?.slutsBalance || 0);
+          const finalPrice = input.currency === "sluts" ? slutsPrice : price.currentPrice;
+          
+          if (input.currency === "sluts") {
+            const ok = await db.spendSlutsTokens(ctx.user.id, finalPrice);
+            if (!ok) {
+              throw new Error("Insufficient $SLUTS balance");
+            }
+            await db.addModelSlutsEarnings(input.modelId, finalPrice);
+          } else {
+            const userCredits = await db.getUserCredits(ctx.user.id);
+            if (!userCredits || userCredits.balance < finalPrice) {
+              throw new Error("Insufficient credits");
+            }
+            // Deduct credits
+            await db.deductCredits(ctx.user.id, finalPrice);
+          }
         
         // Create time-gated unlock (25 minutes)
         const expiresAt = new Date(Date.now() + 25 * 60 * 1000);
@@ -321,7 +438,7 @@ export const appRouter = router({
           ctx.user.id,
           input.modelId,
           input.tier,
-          price.currentPrice,
+            finalPrice,
           expiresAt
         );
         
@@ -335,9 +452,9 @@ export const appRouter = router({
         await db.createTransaction(
           ctx.user.id,
           "unlock",
-          price.currentPrice,
+            finalPrice,
           `${input.tier}_unlock`,
-          "credits"
+            input.currency
         );
         
         return { success: true, expiresAt };
@@ -346,6 +463,7 @@ export const appRouter = router({
       .input(z.object({
         modelId: z.number(),
         tier: z.enum(["instagram", "tiktok", "chaturbate", "onlyfans", "fansly"]),
+          currency: z.enum(["credits", "sluts"]).default("credits"),
       }))
       .mutation(async ({ ctx, input }) => {
         const bondingCurve = await import("./bonding-curve");
@@ -353,14 +471,24 @@ export const appRouter = router({
         
         const price = await bondingCurve.getBondingCurvePrice(input.modelId, input.tier);
         const extendPrice = Math.floor(price.currentPrice * 0.5); // 50% discount
-        
-        const userCredits = await db.getUserCredits(ctx.user.id);
-        if (!userCredits || userCredits.balance < extendPrice) {
-          throw new Error("Insufficient credits");
-        }
-        
-        // Deduct credits
-        await db.deductCredits(ctx.user.id, extendPrice);
+          const tokens = await db.getUserTokenBalance(ctx.user.id);
+          const tokenPrice = getSlutsPrice(extendPrice, tokens?.slutsBalance || 0);
+          const finalPrice = input.currency === "sluts" ? tokenPrice : extendPrice;
+          
+          if (input.currency === "sluts") {
+            const ok = await db.spendSlutsTokens(ctx.user.id, finalPrice);
+            if (!ok) {
+              throw new Error("Insufficient $SLUTS balance");
+            }
+            await db.addModelSlutsEarnings(input.modelId, finalPrice);
+          } else {
+            const userCredits = await db.getUserCredits(ctx.user.id);
+            if (!userCredits || userCredits.balance < finalPrice) {
+              throw new Error("Insufficient credits");
+            }
+            // Deduct credits
+            await db.deductCredits(ctx.user.id, finalPrice);
+          }
         
         // Extend session by 25 minutes
         const newExpiresAt = new Date(Date.now() + 25 * 60 * 1000);
@@ -375,9 +503,9 @@ export const appRouter = router({
         await db.createTransaction(
           ctx.user.id,
           "extend",
-          extendPrice,
+            finalPrice,
           `${input.tier}_extend`,
-          "credits"
+            input.currency
         );
         
         return { success: true, expiresAt: newExpiresAt };
@@ -422,7 +550,7 @@ export const appRouter = router({
   }),
 
   // Chat router
-  chat: router({
+    chat: router({
     getMessages: publicProcedure
       .input(z.object({ streamId: z.number() }))
       .query(async ({ input }) => {
@@ -447,7 +575,8 @@ export const appRouter = router({
         streamId: z.number(), 
         modelId: z.number(), 
         amount: z.number(), 
-        message: z.string().optional() 
+          currency: z.enum(["credits", "sluts"]).default("credits"),
+          message: z.string().optional() 
       }))
       .mutation(async ({ ctx, input }) => {
         const db = await import("./db");
@@ -457,6 +586,7 @@ export const appRouter = router({
           ctx.user.id, 
           ctx.user.name || "Anonymous", 
           input.amount, 
+            input.currency,
           input.message
         );
         if (!success) {

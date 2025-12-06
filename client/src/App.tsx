@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -15,6 +16,8 @@ import AdminDashboard from "./pages/AdminDashboard";
 import NFTDetail from "./pages/NFTDetail";
 import Profile from "./pages/Profile";
 import PumpfunClone from "./pages/PumpfunClone";
+import { AuthDialog } from "./components/AuthDialog";
+import Staking from "./pages/Staking";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -31,6 +34,7 @@ function Router() {
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/referrals" component={Referrals} />
       <Route path="/casino" component={Casino} />
+        <Route path="/stake" component={Staking} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
@@ -44,11 +48,21 @@ function Router() {
 // - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
 function App() {
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    const handler = () => setAuthOpen(true);
+    const listener = () => handler();
+    window.addEventListener("open-auth", listener);
+    return () => window.removeEventListener("open-auth", listener);
+  }, []);
+
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <TooltipProvider>
           <Toaster />
+          <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />
           <Router />
         </TooltipProvider>
       </ThemeProvider>

@@ -1,7 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { APP_LOGO, getLoginUrl } from "@/const";
+import { APP_LOGO } from "@/const";
 import { useTheme } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
 import { Sparkles, Zap, Trophy, Rocket, Palette, Lock, Star, Gift } from "lucide-react";
@@ -29,6 +29,7 @@ import FloatingStickers from "@/components/FloatingStickers";
 import ConfettiExplosion from "@/components/ConfettiExplosion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { openAuthDialog } from "@/lib/openAuthDialog";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -194,13 +195,18 @@ export default function Home() {
                       🎰 Casino
                     </Button>
                   </Link>
+                    <Link href="/stake">
+                      <Button variant="outline" size="sm" className="border-neon-pink/40 text-neon-pink">
+                        💎 Stake $SLUTS
+                      </Button>
+                    </Link>
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
                   <ConnectWallet />
-                  <Button onClick={() => window.location.href = getLoginUrl()} variant="outline" size="sm">
-                    <Rocket className="w-4 h-4 mr-2" />
-                    Manus Login
+                    <Button onClick={() => openAuthDialog()} variant="outline" size="sm">
+                      <Rocket className="w-4 h-4 mr-2" />
+                      Sign In
                   </Button>
                 </div>
               )}
@@ -260,9 +266,9 @@ export default function Home() {
                 </Button>
               </>
             ) : (
-              <Button 
-                size="lg" 
-                onClick={() => window.location.href = getLoginUrl()} 
+                <Button 
+                  size="lg" 
+                  onClick={() => openAuthDialog()} 
                 className="neon-glow-pink text-xl px-10 py-7 hover-bounce"
               >
                 <Rocket className="w-6 h-6 mr-2" />

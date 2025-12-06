@@ -5,7 +5,7 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
-import { getLoginUrl } from "./const";
+import { openAuthDialog } from "./lib/openAuthDialog";
 import "./index.css";
 import { Web3Provider } from "./contexts/Web3Context";
 
@@ -19,7 +19,7 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  window.location.href = getLoginUrl();
+    openAuthDialog();
 };
 
 queryClient.getQueryCache().subscribe(event => {

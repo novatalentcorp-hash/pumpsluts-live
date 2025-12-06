@@ -3,16 +3,17 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { 
-  Wallet, 
-  TrendingUp, 
-  Gift, 
-  Trophy, 
-  ArrowLeft,
-  ExternalLink,
-  Filter
-} from "lucide-react";
+    Wallet, 
+    TrendingUp, 
+    Gift, 
+    Trophy, 
+    ArrowLeft,
+    ExternalLink,
+    Filter,
+    Sparkles
+  } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { APP_LOGO, getLoginUrl } from "@/const";
+import { APP_LOGO } from "@/const";
 import { useState } from "react";
 import {
   Select,
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { openAuthDialog } from "@/lib/openAuthDialog";
 
 const TRANSACTION_TYPES = {
   purchase: { label: 'Purchase', color: 'text-green-500', icon: '💳' },
@@ -37,6 +39,9 @@ export default function Profile() {
   const [filterType, setFilterType] = useState<string>('all');
 
   const { data: credits } = trpc.credits.getBalance.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+  const { data: wallet } = trpc.credits.getWallet.useQuery(undefined, {
     enabled: isAuthenticated,
   });
 
@@ -72,7 +77,7 @@ export default function Profile() {
           <p className="text-muted-foreground mb-6">
             Please login to view your profile.
           </p>
-          <Button onClick={() => window.location.href = getLoginUrl()} className="neon-glow-pink">
+            <Button onClick={() => openAuthDialog()} className="neon-glow-pink">
             Login
           </Button>
         </Card>
@@ -128,7 +133,7 @@ export default function Profile() {
           </div>
 
           {/* Stats Grid */}
-          <div className="grid md:grid-cols-4 gap-4 mb-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
             <Card className="glass p-6">
               <div className="flex items-center gap-3 mb-2">
                 <Wallet className="w-5 h-5 text-neon-pink" />
@@ -141,6 +146,23 @@ export default function Profile() {
                 Total earned: {credits?.totalEarned || 0}
               </p>
             </Card>
+              <Card className="glass p-6">
+                <div className="flex items-center gap-3 mb-2">
+                  <Sparkles className="w-5 h-5 text-neon-cyan" />
+                  <span className="text-sm text-muted-foreground">$SLUTS Balance</span>
+                </div>
+                <p className="text-3xl font-black text-neon-cyan">
+                  {wallet?.tokens?.slutsBalance?.toLocaleString() || "0"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Staked: {wallet?.tokens?.stakedBalance?.toLocaleString() || "0"}
+                </p>
+                {wallet?.tierLabel && (
+                  <p className="text-[11px] text-neon-pink font-semibold mt-1">
+                    {wallet.tierLabel}
+                  </p>
+                )}
+              </Card>
 
             <Card className="glass p-6">
               <div className="flex items-center gap-3 mb-2">
